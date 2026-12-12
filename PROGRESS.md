@@ -61,3 +61,20 @@ Tor Phase 2:
 
 - Dieselben Kennungen wie OSV-Scanner: erfüllt (npm 21, Python 33, keine Abweichung; `docs/comparison-osv-scanner.md`).
 - Prüfskript zeigt je Paket Funde mit Schweregrad und korrigierter Version: erfüllt (`--advisories`).
+
+**Phase 3 – Prioritization und Scan-Ablauf (Plan: 16 h)**
+
+| AP | Stand | Notiz |
+|---|---|---|
+| AP-3.1 | erledigt 12.12.2026 | Migration 0002; OP-12 entschieden (Status und Ergebnis getrennt, Merkmale als Wahrheitswerte, Audit-Arten, Trigger gegen Änderung) |
+| AP-3.2 | erledigt 12.12.2026 | Beispieltabelle aus 02 als parametrisierter Test |
+| AP-3.3 | erledigt 12.12.2026 | `ScanService`, Arbeiter mit `SKIP LOCKED`, Wiederaufnahme nach 5 Minuten |
+| AP-3.4 | erledigt 12.12.2026 | Identität, Vergleich: behoben, neu, unverändert, umbenannt, geänderte Pakete |
+| AP-3.5 | erledigt 12.12.2026 | Vergleichsskript, Z1 gemessen: 2.103 Pakete in 26,1 s |
+
+Tor Phase 3:
+
+- Scan bis zum gespeicherten Ergebnis: erfüllt mit Ordner-Attrappe und PostgreSQL (`test_gate_scan_store_update_compare`).
+- Zweiter Scan nach Update zeigt den Fund als behoben: erfüllt (lodash 4.17.20 auf 4.17.21, zwei Funde behoben).
+- Vergleichsbericht ohne unerklärte Abweichung: erfüllt.
+- Abweichung: Der Scan über die GitHub-URL der Demo-Repos fehlt, weil sie noch nicht auf GitHub liegen; über die URL getestet mit `facebook/create-react-app` und `mozilla/pdf.js`.
