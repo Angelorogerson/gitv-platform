@@ -1,11 +1,14 @@
-function App() {
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { makeQueryClient, routes } from './routes'
+
+const router = createBrowserRouter(routes)
+const queryClient = makeQueryClient()
+
+export default function App() {
   return (
-    <main className="page">
-      <h1>GitV</h1>
-      <p className="claim">Detect. Prioritize. Remediate. Verify.</p>
-      <p>Repository Vulnerability Intelligence, Remediation &amp; Verification</p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   )
 }
-
-export default App
