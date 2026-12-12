@@ -1,1 +1,1 @@
-"""GitV package: adapters/postgres."""
+"""PostgreSQL adapter: store, queue, advisory cache."""
