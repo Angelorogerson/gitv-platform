@@ -1,33 +1,120 @@
-"""FastAPI application entry point.
+"""FastAPI application: API under /api/v1, built frontend under / (ADR-0003)."""
 
-Phase 0 only exposes ``/health`` so the deployment can be checked online
-(04 Phase 0, AP-0.6). Readiness with a database check (``/ready``) follows with
-the database adapter.
-"""
+import asyncio
+import contextlib
+from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from gitv import __version__
-from gitv.config import get_settings
+from gitv.adapters.github.client import GitHubRepositoryHost
+from gitv.adapters.osv.client import OsvAdvisorySource
+from gitv.adapters.postgres.advisory_cache import CachedAdvisorySource
+from gitv.adapters.postgres.db import create_engine
+from gitv.adapters.postgres.read_model import PostgresRateLimiter, PostgresReadModel
+from gitv.adapters.postgres.store import PostgresStore
+from gitv.api import problems
+from gitv.api.container import Container
+from gitv.api.routes import router
+from gitv.api.security import SecurityHeaders
+from gitv.config import Settings, get_settings
+from gitv.jobs.worker import ScanWorker
+from gitv.ports.advisory_source import AdvisorySource
+from gitv.ports.clock import SystemClock
+from gitv.services.scan_service import ScanService
 
 
-def create_app() -> FastAPI:
-    """Build the application."""
-    settings = get_settings()
-    is_production = settings.environment == "production"
-    application = FastAPI(
+def create_app(
+    settings: Settings | None = None,
+    container: Container | None = None,
+    advisories: AdvisorySource | None = None,
+    container_factory: Callable[[], Awaitable[Container]] | None = None,
+) -> FastAPI:
+    """Build the application. Tests pass a ready container; production wires real adapters."""
+    settings = settings or get_settings()
+    production = settings.environment == "production"
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if container is not None or container_factory is not None:
+            app.state.container = container or await container_factory()  # type: ignore[misc]
+            yield
+            return
+        if not settings.database_url:
+            app.state.container = None
+            yield
+            return
+        engine = create_engine(settings.database_url)
+        token = settings.github_token.get_secret_value() if settings.github_token else None
+        async with (
+            GitHubRepositoryHost.create_client() as github_client,
+            OsvAdvisorySource.create_client() as osv_client,
+        ):
+            clock = SystemClock()
+            host = GitHubRepositoryHost(github_client, token)
+            store = PostgresStore(engine)
+            source = advisories or CachedAdvisorySource(
+                OsvAdvisorySource(osv_client), engine, clock
+            )
+            app.state.container = Container(
+                settings=settings,
+                host=host,
+                store=store,
+                read=PostgresReadModel(engine),
+                limiter=PostgresRateLimiter(engine),
+                clock=clock,
+            )
+            stop = asyncio.Event()
+            task = None
+            if settings.worker_enabled:
+                worker = ScanWorker(store, ScanService(host, source, store, clock), clock)
+                task = asyncio.create_task(worker.run_forever(stop))
+            try:
+                yield
+            finally:
+                stop.set()
+                if task is not None:
+                    await task
+                await engine.dispose()
+
+    app = FastAPI(
         title="GitV",
         version=__version__,
-        docs_url=None if is_production else "/docs",
+        lifespan=lifespan,
+        openapi_url="/api/v1/openapi.json",
+        docs_url=None if production else "/api/v1/docs",
         redoc_url=None,
     )
+    problems.install(app)
+    app.add_middleware(SecurityHeaders, production=production)
+    app.include_router(router)
 
-    @application.get("/health", tags=["operations"])
-    def health() -> dict[str, str]:
-        """Liveness: the process is up and answers."""
+    @app.get("/health", include_in_schema=False)
+    async def health() -> dict[str, str]:
+        """Liveness for the host's health check (04 Phase 0)."""
         return {"status": "ok", "version": __version__}
 
-    return application
+    if settings.frontend_dist and Path(settings.frontend_dist).is_dir():
+        _mount_frontend(app, Path(settings.frontend_dist))
+    return app
+
+
+def _mount_frontend(app: FastAPI, dist: Path) -> None:
+    index = dist / "index.html"
+    if (dist / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str) -> FileResponse:
+        if path.startswith("api/"):
+            raise problems.ProblemError(404, "not_found", "Not found")
+        candidate = (dist / path).resolve()
+        if path and candidate.is_file() and candidate.is_relative_to(dist.resolve()):
+            return FileResponse(candidate)
+        return FileResponse(index)
 
 
 app = create_app()

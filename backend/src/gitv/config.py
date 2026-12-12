@@ -20,6 +20,12 @@ class Settings(BaseSettings):
     environment: Literal["development", "production"] = "development"
     database_url: str | None = None
     github_token: SecretStr | None = None  # optional, raises the GitHub quota
+    worker_enabled: bool = True  # scan worker inside the web process (ADR-0008)
+    trusted_proxy_hops: int = 0  # 1 behind Render's proxy: use the last X-Forwarded-For entry
+    scans_per_hour_per_ip: int = 5
+    scans_per_day: int = 200
+    max_queue: int = 20
+    frontend_dist: str | None = None  # built frontend served at / (ADR-0003)
 
 
 @lru_cache
