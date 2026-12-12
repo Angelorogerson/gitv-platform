@@ -1,5 +1,5 @@
-# Local PostgreSQL for development and integration tests.
-# Start: docker compose up -d db
+# Local stack. Database only: docker compose up -d db
+# Whole application like in production: docker compose --profile app up --build
 services:
   db:
     image: postgres:17
@@ -16,6 +16,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  app:
+    profiles: ["app"]
+    build: .
+    environment:
+      GITV_DATABASE_URL: postgresql://gitv:gitv@db:5432/gitv
+      GITV_ENVIRONMENT: development
+      GITV_GITHUB_TOKEN: ${GITV_GITHUB_TOKEN:-}
+    ports:
+      - "${GITV_APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   gitv-db:
