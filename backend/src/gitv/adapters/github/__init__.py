@@ -1,0 +1,1 @@
+"""GitV package: adapters/github."""
