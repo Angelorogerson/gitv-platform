@@ -20,3 +20,28 @@ Entscheidungen:
 - TypeScript 6.0 statt 7.0: typescript-eslint unterstützt 7.0 noch nicht.
 - Vite-Vorlage nutzt oxlint; ersetzt durch ESLint nach Plan.
 - Offene Schritte von Hand: `docs/phase-0-online.md`.
+
+**Phase 1 – Repository Connector und Dependency Intelligence (Plan: 24 h)**
+
+| AP | Stand | Notiz |
+|---|---|---|
+| AP-1.1 | erledigt 12.12.2026 | `RepoRef`, 39 Testfälle (G1–G9, U1–U28 ohne U25, Sonderfälle); OP-19 nach Vorschlag entschieden |
+| AP-1.2 | erledigt 12.12.2026 | GitHub-Adapter, Aufzeichnungen von octocat/Hello-World; Rate-Limit und Weiterleitung konstruiert; Ordner-Attrappe |
+| AP-1.3 | erledigt 12.12.2026 | Suche mit Grenzen und Hinweisen |
+| AP-1.4 | erledigt 12.12.2026 | Demo-npm: 52 Pakete wie `npm ls --all`, 3 direkt |
+| AP-1.5 | erledigt 12.12.2026 | Demo-Python: 16 Pakete wie `uv tree`, 3 direkt; Format in 02 FR-DI-09 nachgetragen (OP-4) |
+| AP-1.6 | erledigt 12.12.2026 | Beispiele aus 02, Hypothesis-Test idempotent |
+| AP-1.7 | erledigt 12.12.2026 | Graph, Prüfskript `gitv.tools.inspect`; ADR-0004 |
+
+Tor Phase 1:
+
+- Paketanzahl gleich `npm ls --all` (52) und `uv tree` (16): erfüllt.
+- Direkte Abhängigkeiten korrekt: erfüllt (express, lodash, minimist; requests, black, pytest).
+- Mindestens 60 Unit-Tests: erfüllt (94 Unit-Tests).
+- Abweichung: Aufzeichnungen stammen von einem öffentlichen Fremd-Repository, weil die Demo-Repos noch nicht auf GitHub liegen. Nachholen nach dem Push.
+
+Entscheidungen und Präzisierungen:
+
+- Umsetzung des Kerns durch Claude (Entscheidung 12.12.2026); Erklärnotiz `docs/notes/phase-1-dependencies.md`.
+- `other_paths` zählt weitere erreichbare Eltern, nicht alle Pfade (Nachtrag 02 FR-DI-08).
+- Workspace-Ordner in `package-lock.json` (Schlüssel ohne `node_modules/`) gelten als Projekt, nicht als Paket.

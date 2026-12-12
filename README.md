@@ -45,6 +45,19 @@ uv run uvicorn gitv.api.app:app --reload   # http://localhost:8000/health
 cd ../frontend && npm ci && npm test && npm run dev
 ```
 
+**Unterstützte Dateien und Grenzen**
+
+| Datei | Ökosystem | Was GitV liest |
+|---|---|---|
+| `package-lock.json` (lockfileVersion 2 und 3) | npm | alle installierten Pakete, direkt/indirekt, prod/dev, kürzester Pfad |
+| `uv.lock` | PyPI | alle Pakete, direkt/indirekt, prod/dev, kürzester Pfad |
+| `requirements.txt` | PyPI | nur Zeilen `name==version`, alle als direkt und prod, ohne Pfad |
+
+- Nicht unterstützt und nur gemeldet: `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `Pipfile.lock` und weitere.
+- Höchstens 20 Lockfiles je Repository und 5 MB je Datei; `node_modules`, `vendor` und `.venv` werden übersprungen.
+- GitV führt keine Paketmanager und keinen fremden Code aus (ADR-0004). Ohne Lockfile kennt GitV keine indirekten Abhängigkeiten.
+- Prüfskript: `uv run python -m gitv.tools.inspect https://github.com/{owner}/{repo}` oder `--folder PFAD`.
+
 **Dokumentation**
 
 - `docs/rules.md` – Fachregeln (Spezifikation des Kerns)
@@ -52,6 +65,8 @@ cd ../frontend && npm ci && npm test && npm run dev
 - `docs/adr/` – Entscheidungen
 - `PROGRESS.md` – Fortschritt und Abweichungen vom Plan
 - `docs/phase-0-online.md` – Schritte auf GitHub, Neon und Render
+- `docs/notes/` – Erklärnotizen zum Kern
+- `docs/ai-assisted-development.md` – wie KI bei der Entwicklung eingesetzt wird
 
 **Lizenz**
 
