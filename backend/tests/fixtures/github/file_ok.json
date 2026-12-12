@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://api.github.com/repos/octocat/Hello-World/contents/README?ref=7fd1a60b01f91b314f59955a4e4d4e80d8edf11d"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/vnd.github.raw+json; charset=utf-8",
+      "x-ratelimit-limit": "60",
+      "x-ratelimit-remaining": "55",
+      "x-ratelimit-reset": "1797041883"
+    },
+    "body": "Hello World!\n"
+  }
+}

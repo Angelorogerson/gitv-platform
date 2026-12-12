@@ -8,6 +8,7 @@ safe default: the app must start without a ``.env`` file.
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +19,7 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "production"] = "development"
     database_url: str | None = None
+    github_token: SecretStr | None = None  # optional, raises the GitHub quota
 
 
 @lru_cache

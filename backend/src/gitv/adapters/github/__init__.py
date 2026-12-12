@@ -1,1 +1,1 @@
-"""GitV package: adapters/github."""
+"""GitHub adapter (read-only in Phase 1)."""
