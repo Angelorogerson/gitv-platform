@@ -1,8 +1,8 @@
 """Show the dependencies GitV reads from a repository (AP-1.7).
 
 Usage:
-  python -m gitv.tools.inspect https://github.com/{owner}/{repo}
-  python -m gitv.tools.inspect --folder PATH   (a local checkout, no network)
+  python -m gitv.tools.inspect https://github.com/{owner}/{repo} [--advisories]
+  python -m gitv.tools.inspect --folder PATH [--advisories]
 """
 
 import argparse
@@ -12,7 +12,9 @@ from pathlib import Path
 
 from gitv.adapters.fakes.repository_host import FolderRepositoryHost
 from gitv.adapters.github.client import GitHubRepositoryHost
+from gitv.adapters.osv.client import OsvAdvisorySource
 from gitv.config import get_settings
+from gitv.domain.advisories.match import ComponentFinding, match_component
 from gitv.domain.dependencies.parse import unique_components
 from gitv.domain.repository.ref import RepoRef, parse_repo_url
 from gitv.services.collect import CollectedDependencies, collect_dependencies
@@ -47,22 +49,54 @@ def render(collected: CollectedDependencies) -> str:
     return "\n".join(lines)
 
 
+async def find_advisories(collected: CollectedDependencies) -> list[ComponentFinding]:
+    components = unique_components(collected.occurrences)
+    async with OsvAdvisorySource.create_client() as client:
+        osv = OsvAdvisorySource(client)
+        ids = await osv.query(components)
+        details = await osv.get_many([i for found in ids.values() for i in found])
+    return [
+        finding
+        for component in components
+        for finding in match_component(component, ids.get(component.purl, []), details)
+    ]
+
+
+def render_findings(findings: list[ComponentFinding]) -> str:
+    lines = ["", f"{'package':<24} {'version':<12} {'advisory':<22} {'severity':<44} fixed"]
+    for f in sorted(findings, key=lambda f: (f.component.name, f.group.display_id)):
+        lines.append(
+            f"{f.component.name:<24} {f.component.version:<12} {f.group.display_id:<22} "
+            f"{f.group.severity.describe():<44} {f.fixed_version or '-'}"
+        )
+    groups = {g for f in findings for g in f.group.ids}
+    lines.append(f"Findings {len(findings)}, identifiers {len(groups)}")
+    return "\n".join(lines)
+
+
 async def _run(args: argparse.Namespace) -> str:
     if args.folder:
         folder = Path(args.folder).resolve()
         host = FolderRepositoryHost(folder.parent.parent)
-        ref = RepoRef(owner=folder.parent.name, name=folder.name)
-        return render(await collect_dependencies(host, ref))
-    token = get_settings().github_token
-    async with GitHubRepositoryHost.create_client() as client:
-        github = GitHubRepositoryHost(client, token.get_secret_value() if token else None)
-        return render(await collect_dependencies(github, parse_repo_url(args.url)))
+        collected = await collect_dependencies(
+            host, RepoRef(owner=folder.parent.name, name=folder.name)
+        )
+    else:
+        token = get_settings().github_token
+        async with GitHubRepositoryHost.create_client() as client:
+            github = GitHubRepositoryHost(client, token.get_secret_value() if token else None)
+            collected = await collect_dependencies(github, parse_repo_url(args.url))
+    text = render(collected)
+    if args.advisories:
+        text += "\n" + render_findings(await find_advisories(collected))
+    return text
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m gitv.tools.inspect")
     parser.add_argument("url", nargs="?")
     parser.add_argument("--folder")
+    parser.add_argument("--advisories", action="store_true", help="query OSV")
     args = parser.parse_args()
     if not args.url and not args.folder:
         parser.error("give a repository URL or --folder")

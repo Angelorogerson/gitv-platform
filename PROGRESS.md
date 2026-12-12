@@ -45,3 +45,19 @@ Entscheidungen und Präzisierungen:
 - Umsetzung des Kerns durch Claude (Entscheidung 12.12.2026); Erklärnotiz `docs/notes/phase-1-dependencies.md`.
 - `other_paths` zählt weitere erreichbare Eltern, nicht alle Pfade (Nachtrag 02 FR-DI-08).
 - Workspace-Ordner in `package-lock.json` (Schlüssel ohne `node_modules/`) gelten als Projekt, nicht als Paket.
+
+**Phase 2 – Vulnerability Intelligence (Plan: 20 h)**
+
+| AP | Stand | Notiz |
+|---|---|---|
+| AP-2.1 | erledigt 12.12.2026 | `docs/notes/osv.md`; Obergrenze 1000 gemessen, Stapel 500 bestätigt (OP-4 vollständig) |
+| AP-2.2 | erledigt 12.12.2026 | OSV-Adapter mit Stapeln, Folgeseiten, Wiederholung; Aufzeichnungen für 54 Meldungen |
+| AP-2.3 | erledigt 12.12.2026 | Schweregrad CVSS 4.0, 3.x, Quelle, Unknown |
+| AP-2.4 | erledigt 12.12.2026 | Gruppen über Aliasse, Test über alle Reihenfolgen |
+| AP-2.5 | erledigt 12.12.2026 | Korrigierte Version, mehrere Bereiche, Vorabversion |
+| AP-2.6 | erledigt 12.12.2026 | Alembic eingerichtet (Migration 0001), Zwischenspeicher mit Testcontainers |
+
+Tor Phase 2:
+
+- Dieselben Kennungen wie OSV-Scanner: erfüllt (npm 21, Python 33, keine Abweichung; `docs/comparison-osv-scanner.md`).
+- Prüfskript zeigt je Paket Funde mit Schweregrad und korrigierter Version: erfüllt (`--advisories`).
