@@ -1,1 +1,1 @@
-"""GitV package: adapters/osv."""
+"""OSV adapter (https://api.osv.dev)."""
