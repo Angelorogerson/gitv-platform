@@ -34,16 +34,30 @@ GitV ist ein Lern- und Nachweisprojekt. Für den Produktiveinsatz gibt es ausger
 - Kein Ausführen fremden Codes auf GitV-Servern.
 - Keine KI in Entscheidungen.
 
-**Lokal starten (Phase 0)**
+**Lokal starten**
 
 Voraussetzungen: Python 3.13 mit [uv](https://docs.astral.sh/uv/), Node.js 22, Docker.
 
+Ganze Anwendung wie in Produktion (Oberfläche und API auf http://localhost:8000):
+
 ```bash
-docker compose up -d db          # PostgreSQL (optional in Phase 0)
-cd backend && uv sync && uv run pytest
-uv run uvicorn gitv.api.app:app --reload   # http://localhost:8000/health
-cd ../frontend && npm ci && npm test && npm run dev
+docker compose --profile app up --build
 ```
+
+Entwicklung und Tests:
+
+```bash
+docker compose up -d db                       # PostgreSQL auf Port 5432 (GITV_POSTGRES_PORT ändert ihn)
+cd backend && uv sync && uv run pytest        # Integrations-Tests starten eigene Container
+GITV_DATABASE_URL=postgresql://gitv:gitv@localhost:5432/gitv uv run alembic upgrade head
+GITV_DATABASE_URL=postgresql://gitv:gitv@localhost:5432/gitv uv run python -m gitv.tools.serve
+cd ../frontend && npm ci && npm test && npm run dev
+npx playwright install chromium && E2E_DATABASE_URL=postgresql://gitv:gitv@localhost:5432/gitv npm run e2e
+```
+
+- `GITV_GITHUB_TOKEN` (optional) erhöht das GitHub-Kontingent von 60 auf 5.000 Anfragen je Stunde.
+- `GITV_FAKE_REPOS_DIR` und `GITV_FAKE_OSV_DIR` ersetzen GitHub und OSV durch Ordner (nur Entwicklung, ADR-0009).
+- API-Beschreibung: `/api/v1/openapi.json`; außerhalb von Produktion auch `/api/v1/docs`.
 
 **Unterstützte Dateien und Grenzen**
 
@@ -61,7 +75,9 @@ cd ../frontend && npm ci && npm test && npm run dev
 **Dokumentation**
 
 - `docs/rules.md` – Fachregeln (Spezifikation des Kerns)
-- `docs/architecture.md` – Architektur, Datenmodell, API
+- `docs/architecture.md` – Architektur und Datenmodell
+- `docs/api.md` – API-Spezifikation (Kopie von 11, Stand 1.1)
+- `frontend/src/api/openapi.json` – verbindliche API-Beschreibung (aus dem Code erzeugt)
 - `docs/adr/` – Entscheidungen
 - `PROGRESS.md` – Fortschritt und Abweichungen vom Plan
 - `docs/phase-0-online.md` – Schritte auf GitHub, Neon und Render

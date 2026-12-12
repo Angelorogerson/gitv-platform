@@ -71,10 +71,10 @@ sequenceDiagram
   participant O as OSV
   participant D as Datenbank
   B->>A: POST /api/v1/scans {url}
-  A->>D: Scan anlegen (queued)
-  A-->>B: 202 mit Scan-ID
+  A->>H: Repository, Standard-Branch, Commit-SHA
+  A->>D: vorhandenen Scan zum SHA suchen, sonst anlegen (queued)
+  A-->>B: 202 mit Scan-ID (200 bei vorhandenem Scan)
   J->>D: nächsten Scan holen (SKIP LOCKED)
-  J->>H: Repository, Standard-Branch, Commit-SHA
   J->>H: Dateibaum, Lockfiles zum SHA
   J->>J: parsen, normalisieren, Graph
   J->>O: Stapelabfrage, Details je Kennung

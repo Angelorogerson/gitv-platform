@@ -78,3 +78,23 @@ Tor Phase 3:
 - Zweiter Scan nach Update zeigt den Fund als behoben: erfüllt (lodash 4.17.20 auf 4.17.21, zwei Funde behoben).
 - Vergleichsbericht ohne unerklärte Abweichung: erfüllt.
 - Abweichung: Der Scan über die GitHub-URL der Demo-Repos fehlt, weil sie noch nicht auf GitHub liegen; über die URL getestet mit `facebook/create-react-app` und `mozilla/pdf.js`.
+
+**Phase 4 – API und Oberfläche (Plan: 26 h)**
+
+| AP | Stand | Notiz |
+|---|---|---|
+| AP-4.1 | erledigt 12.12.2026 | Alle Stufe-A-Endpunkte, Problem Details, Rate-Limit 5/h und 200/Tag, Warteschlange 20; `openapi.json` exportiert, 11 nachgetragen (OP-13) |
+| AP-4.2 | erledigt 12.12.2026 | 26 API-Tests, Schemathesis ohne 5xx (fand bigint-Überlauf, behoben) |
+| AP-4.3 | erledigt 12.12.2026 | Start, Scan-Status (2 s), Fundliste mit Filtern in der Adresszeile; Beispiele vorläufig pallets/flask und mozilla/pdf.js |
+| AP-4.4 | erledigt 12.12.2026 | Fund-Detail mit Begründung in fester Reihenfolge, Vergleichsseite |
+| AP-4.5 | erledigt 12.12.2026 | 15 bösartige URL-Varianten, Kopfzeilen-Test, Text statt HTML |
+| AP-4.6 | lokal erledigt 12.12.2026 | Zwei Playwright-Tests, `e2e.yml`, Image als Nicht-Root (304 MB); Deploy offen |
+
+Tor Phase 4:
+
+- Online-Scan eines Demo-Repos nach Kaltstart: offen (braucht GitHub, Neon, Render; `docs/phase-0-online.md`). Lokal mit `docker compose --profile app up --build` erfüllt.
+- Sechster Scan in einer Stunde ergibt 429: erfüllt (`test_sixth_scan_in_an_hour_is_429`).
+- Lighthouse Barrierefreiheit mindestens 90: erfüllt, 100 auf Start, Scan und Fund (lokal, Lighthouse 12; Leistung 99, 84, 94).
+- Keine Fehler in der Browserkonsole: erfüllt (Start, Scan, Fund).
+- Abweichung: Die Beispiel-Repos auf der Startseite sind fremde öffentliche Repos, bis die Demo-Repos auf GitHub liegen (`VITE_EXAMPLE_REPOS` beim Build setzen).
+
