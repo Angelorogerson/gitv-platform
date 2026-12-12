@@ -21,6 +21,9 @@ class RecordedAdvisorySource:
                 key = (query["package"]["ecosystem"], query["package"]["name"], query["version"])
                 self._answers[key] = [v["id"] for v in result.get("vulns", [])]
 
+    def add_answer(self, ecosystem: str, name: str, version: str, ids: list[str]) -> None:
+        self._answers[(ecosystem, name, version)] = ids
+
     async def query(self, components: Sequence[Component]) -> dict[str, list[str]]:
         if self.unavailable:
             raise AdvisorySourceUnavailableError("OSV is not reachable")
