@@ -70,6 +70,7 @@ async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
             text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
         )
         names = [row[0] for row in tables if row[0] != "alembic_version"]
-        if names:
+        if names:  # replica role skips the append-only trigger of audit_events (tests only)
+            await conn.execute(text("SET LOCAL session_replication_role = replica"))
             await conn.execute(text(f"TRUNCATE {', '.join(names)} CASCADE"))
     await engine.dispose()

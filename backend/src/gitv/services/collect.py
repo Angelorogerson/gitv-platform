@@ -23,9 +23,21 @@ class CollectedDependencies:
         return not self.lockfiles
 
 
-async def collect_dependencies(host: RepositoryHost, ref: RepoRef) -> CollectedDependencies:
+async def resolve_head(host: RepositoryHost, ref: RepoRef) -> tuple[RepositoryInfo, str]:
+    """Repository and commit SHA of the default branch at the start of a scan (FR-RC-03)."""
     repository = await host.get_repository(ref)
-    sha = await host.get_head_sha(repository.ref, repository.default_branch)  # FR-RC-03
+    return repository, await host.get_head_sha(repository.ref, repository.default_branch)
+
+
+async def collect_dependencies(host: RepositoryHost, ref: RepoRef) -> CollectedDependencies:
+    repository, sha = await resolve_head(host, ref)
+    return await collect_at(host, repository, sha)
+
+
+async def collect_at(
+    host: RepositoryHost, repository: RepositoryInfo, sha: str
+) -> CollectedDependencies:
+    """Read every file at exactly this commit (FR-RC-03)."""
     tree = await host.list_tree(repository.ref, sha)
     found = discover(tree.entries)
     result = CollectedDependencies(
