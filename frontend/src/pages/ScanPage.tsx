@@ -173,7 +173,7 @@ function FindingTable({ items }: { items: FindingItem[] }) {
             <td>{severityLabel(f.severity.level, f.severity.score)}</td>
             <td>{f.fixed_version ?? <span className="muted">none</span>}</td>
             <td className="path">
-              {f.path.join(' › ')}
+              {f.path.length > 0 ? f.path.join(' › ') : <span className="muted">listed in {f.lockfile}</span>}
               {f.other_paths > 0 && <span className="muted"> (+{f.other_paths} more)</span>}
             </td>
           </tr>

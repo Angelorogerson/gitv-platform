@@ -95,6 +95,15 @@ describe('scan page', () => {
     expect(document.querySelector('img')).toBeNull()
   })
 
+  it('explains a missing path for requirements.txt', async () => {
+    const flat = { ...FINDING, lockfile: 'requirements.txt', path: [] }
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      String(input).includes('/findings') ? json({ items: [flat], next_cursor: null }) : json(SCAN),
+    )
+    renderAt('/scans/7')
+    expect(await screen.findByText('listed in requirements.txt')).toBeInTheDocument()
+  })
+
   it('keeps filters in the URL', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
       String(input).includes('/findings') ? json({ items: [], next_cursor: null }) : json(SCAN),

@@ -84,7 +84,7 @@ export function FindingPage() {
                 <td>{o.version}</td>
                 <td>{o.lockfile}</td>
                 <td className="path">
-                  {o.path.join(' › ')}
+                  {o.path.length > 0 ? o.path.join(' › ') : <span className="muted">listed in {o.lockfile}</span>}
                   {o.other_paths > 0 && <span className="muted"> (+{o.other_paths} more)</span>}
                 </td>
                 <td>{o.fixed_version ?? <span className="muted">none</span>}</td>
