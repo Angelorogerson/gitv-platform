@@ -1,6 +1,6 @@
 [project]
 name = "gitv"
-version = "0.1.0"
+version = "0.5.0"
 description = "Repository Vulnerability Intelligence, Remediation & Verification"
 license = "MIT"
 requires-python = ">=3.13"

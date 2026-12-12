@@ -30,8 +30,13 @@ class SecurityHeaders(BaseHTTPMiddleware):
         headers["Cross-Origin-Opener-Policy"] = "same-origin"
         if self._production:
             headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-        if request.url.path.startswith("/api/"):
+        path = request.url.path
+        if path.startswith("/api/"):
             headers["Cache-Control"] = "no-store"
+        elif path.startswith("/assets/"):  # file names carry a content hash
+            headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            headers["Cache-Control"] = "no-cache"
         return response
 
 

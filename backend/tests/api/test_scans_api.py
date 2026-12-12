@@ -226,3 +226,33 @@ async def test_security_headers(api: Api) -> None:
     assert headers["x-content-type-options"] == "nosniff"
     assert headers["referrer-policy"] == "no-referrer"
     assert headers["cache-control"] == "no-store"
+
+
+async def test_frontend_is_served_with_cache_rules(
+    tmp_path_factory: pytest.TempPathFactory, api: Api
+) -> None:
+    from httpx import ASGITransport, AsyncClient
+
+    from gitv.api.app import create_app
+    from gitv.config import Settings
+
+    dist = tmp_path_factory.mktemp("dist")
+    (dist / "assets").mkdir()
+    (dist / "index.html").write_text("<!doctype html><title>GitV</title>" + " " * 2000)
+    (dist / "assets" / "app-abc123.js").write_text("console.log(1)")
+    container = api.client._transport.app.state.container  # type: ignore[attr-defined]
+    app = create_app(Settings(frontend_dist=str(dist)), container)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as client,
+    ):
+        page = await client.get("/scans/1", headers={"accept-encoding": "gzip"})
+        assert page.status_code == 200 and "GitV" in page.text
+        assert page.headers["content-encoding"] == "gzip"
+        assert page.headers["cache-control"] == "no-cache"
+        asset = await client.get("/assets/app-abc123.js")
+        assert "immutable" in asset.headers["cache-control"]
+        assert (await client.head("/")).status_code == 200
+        api_miss = await client.get("/api/v1/unknown")
+        assert api_miss.headers["content-type"] == "application/problem+json"
+        assert (await client.get("/../../etc/passwd")).text.startswith("<!doctype html>")

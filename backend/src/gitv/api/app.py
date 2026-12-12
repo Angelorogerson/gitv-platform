@@ -6,10 +6,13 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from gitv import __version__
+from gitv.adapters.fakes.advisory_source import RecordedAdvisorySource
+from gitv.adapters.fakes.repository_host import FolderRepositoryHost
 from gitv.adapters.github.client import GitHubRepositoryHost
 from gitv.adapters.osv.client import OsvAdvisorySource
 from gitv.adapters.postgres.advisory_cache import CachedAdvisorySource
@@ -24,6 +27,7 @@ from gitv.config import Settings, get_settings
 from gitv.jobs.worker import ScanWorker
 from gitv.ports.advisory_source import AdvisorySource
 from gitv.ports.clock import SystemClock
+from gitv.ports.repository_host import RepositoryHost
 from gitv.services.scan_service import ScanService
 
 
@@ -54,11 +58,15 @@ def create_app(
             OsvAdvisorySource.create_client() as osv_client,
         ):
             clock = SystemClock()
-            host = GitHubRepositoryHost(github_client, token)
+            host: RepositoryHost = GitHubRepositoryHost(github_client, token)
+            if settings.fake_repos_dir:
+                host = FolderRepositoryHost(Path(settings.fake_repos_dir))
             store = PostgresStore(engine)
             source = advisories or CachedAdvisorySource(
                 OsvAdvisorySource(osv_client), engine, clock
             )
+            if settings.fake_osv_dir:
+                source = RecordedAdvisorySource(Path(settings.fake_osv_dir))
             app.state.container = Container(
                 settings=settings,
                 host=host,
@@ -90,6 +98,7 @@ def create_app(
     )
     problems.install(app)
     app.add_middleware(SecurityHeaders, production=production)
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.include_router(router)
 
     @app.get("/health", include_in_schema=False)
@@ -107,7 +116,7 @@ def _mount_frontend(app: FastAPI, dist: Path) -> None:
     if (dist / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
-    @app.get("/{path:path}", include_in_schema=False)
+    @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def spa(path: str) -> FileResponse:
         if path.startswith("api/"):
             raise problems.ProblemError(404, "not_found", "Not found")
