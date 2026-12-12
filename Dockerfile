@@ -2,7 +2,7 @@
 # Stage 1 builds the frontend, stage 2 the Python environment; the runtime
 # image contains neither Node nor uv and runs as a non-root user (SEC-15).
 
-FROM node:22-slim AS frontend
+FROM node:25-slim AS frontend
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
