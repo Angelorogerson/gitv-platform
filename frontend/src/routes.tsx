@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import type { RouteObject } from 'react-router'
-import { Layout } from './components/Layout'
+import { Layout, NotFound } from './components/Layout'
 import { FindingPage } from './pages/FindingPage'
 import { RepositoryPage } from './pages/RepositoryPage'
 import { ScanPage } from './pages/ScanPage'
@@ -14,7 +14,7 @@ export const routes: RouteObject[] = [
       { path: '/scans/:scanId', element: <ScanPage /> },
       { path: '/findings/:findingId', element: <FindingPage /> },
       { path: '/repositories/:owner/:name', element: <RepositoryPage /> },
-      { path: '*', element: <p>Page not found.</p> },
+      { path: '*', element: <NotFound /> },
     ],
   },
 ]

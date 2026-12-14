@@ -103,3 +103,16 @@ Tor Phase 4:
 - Keine Fehler in der Browserkonsole: erfüllt (Start, Scan, Fund).
 - Startseite zeigt die Demo-Repos als Beispiele (`VITE_EXAMPLE_REPOS` als Build-Parameter im `Dockerfile`).
 
+
+Redesign Stufe A (R-0 bis R-7 aus Dokument 16 des Planungspakets), 14.12.2026:
+
+| Paket | Stand | Ergebnis |
+|---|---|---|
+| R-0 | erledigt | Fundliste lädt weitere Seiten über `next_cursor` ("Show more findings"); vorher fehlten Funde ab Nummer 101 ohne Hinweis |
+| R-1 | erledigt | `frontend/DESIGN.md`, Tokens in `index.css`, IBM Plex selbst gehostet, Favicon, Seitentitel je Route, Sprunglink |
+| R-2 | erledigt | Kopf- und Fußzeile, Brotkrumen, Hinweis-Komponente (info, wait, error), Knopfvarianten, Fokus 2 px Akzent |
+| R-3 | erledigt | Startseite mit Beispiel-Ergebnissen der Demo-Repos (OP-21, vorhandener Endpunkt), Ablauf in vier Schritten, GitHub-Limit als Warten statt Fehler |
+| R-4 | erledigt | Protokollkopf, Verteilung P1 bis P4, zweizeilige Fundzeilen mit Pfad und Begründungsrechnung, Filterzähler, Fortschritt mit Kaltstart-Hinweis, gestapelte Zeilen unter 640 px |
+| R-5 | erledigt | Fund-Detail: Begründung als Rechnung, Fix-Spalte, Pfadkette, Verlauf als Tabelle |
+| R-6 | erledigt | Scan-Tabelle mit Auswahl zum Vergleich; Vergleich zeigt Kennungen statt `group_key` |
+| R-7 | teilweise | 22 Vitest-Tests grün, ESLint und `tsc` ohne Befund, Lighthouse Barrierefreiheit 100 auf allen vier Seiten (lokal gegen API-Attrappe), Slop-Prüfung ohne Treffer. Playwright lokal nicht gelaufen (Docker nicht verfügbar), läuft in `e2e.yml` |

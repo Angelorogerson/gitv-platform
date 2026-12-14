@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('scan a repository, see P1 first and open its detail', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Repository URL').fill('https://github.com/demo/npm')
-  await page.getByRole('button', { name: 'Scan' }).click()
+  await page.getByRole('button', { name: 'Scan repository' }).click()
 
   await expect(page).toHaveURL(/\/scans\/\d+$/)
   await expect(page.getByRole('heading', { level: 1, name: 'demo/npm' })).toBeVisible()
@@ -20,11 +20,11 @@ test('scan a repository, see P1 first and open its detail', async ({ page }) => 
 test('invalid URL is explained, filters live in the URL', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Repository URL').fill('https://gitlab.com/a/b')
-  await page.getByRole('button', { name: 'Scan' }).click()
+  await page.getByRole('button', { name: 'Scan repository' }).click()
   await expect(page.getByRole('alert')).toContainText('public GitHub URL')
 
   await page.getByLabel('Repository URL').fill('https://github.com/demo/npm')
-  await page.getByRole('button', { name: 'Scan' }).click()
+  await page.getByRole('button', { name: 'Scan repository' }).click()
   await expect(page.locator('table.findings tbody tr').first()).toBeVisible({ timeout: 20_000 })
   await page.getByLabel('Scope').selectOption('dev')
   await expect(page).toHaveURL(/scope=dev/)

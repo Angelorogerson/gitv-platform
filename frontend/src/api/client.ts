@@ -81,5 +81,12 @@ export function errorMessage(error: unknown): string {
     }
     return message
   }
-  return 'Something went wrong. Please try again.'
+  return 'GitV did not answer. Check your connection and try again.'
+}
+
+const WAITING = new Set(['rate_limited', 'rate_limit_exceeded', 'daily_limit_exceeded', 'queue_full', 'repository_host_unavailable'])
+
+/** "wait" for limits and unavailable services the visitor did not cause, "error" otherwise. */
+export function errorKind(error: unknown): 'wait' | 'error' {
+  return error instanceof ApiError && WAITING.has(error.problem.code) ? 'wait' : 'error'
 }
