@@ -948,6 +948,71 @@ td {
   padding: var(--s1) 0;
 }
 
+/* Plan and drafts */
+
+.tag-warn {
+  color: var(--wait);
+  border-color: var(--wait-line);
+  background: var(--wait-bg);
+}
+
+.drafts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s4);
+}
+
+.copy-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.copy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.copy-label {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.copy-title {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.copy-text {
+  margin: 0;
+  max-height: 20rem;
+  overflow: auto;
+  padding: var(--s3);
+  background: var(--bg);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+button.small {
+  min-height: 2rem;
+  padding: 0 var(--s3);
+  font-size: var(--text-xs);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
 /* Repository */
 
 .row-actions {
@@ -967,7 +1032,8 @@ td {
 }
 
 @media (max-width: 64rem) {
-  .finding-grid {
+  .finding-grid,
+  .drafts {
     grid-template-columns: minmax(0, 1fr);
   }
 

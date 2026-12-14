@@ -41,6 +41,18 @@ const FINDING = {
   state: 'open',
 }
 
+const PLAN = {
+  ecosystem: 'npm', package: 'lodash', installed: '4.17.20', lockfile: 'package-lock.json', candidate: '4.17.21',
+  major_update: false, measure: 'update_direct', parent: null, resolved: ['CVE-2021-23337'], unresolved: [],
+  path: ['lodash'], command: 'npm install lodash@4.17.21',
+}
+
+const DRAFTS = {
+  lockfile: 'package-lock.json',
+  issue: { title: 'CVE-2021-23337 in lodash 4.17.20 (P1)', body: '## Vulnerable dependency\n' },
+  pull_request: { title: 'Update lodash to 4.17.21 (CVE-2021-23337)', body: '## Why\n' },
+}
+
 function json(body: unknown, status = 200) {
   return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
 }
@@ -176,8 +188,8 @@ describe('scan page', () => {
 
 describe('finding page', () => {
   it('shows summary as text and the identifiers', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-      json({
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      String(input).endsWith('/drafts') ? json(DRAFTS) : json({
         id: 3,
         repository: { owner: 'demo', name: 'npm' },
         ecosystem: 'npm',
@@ -202,6 +214,7 @@ describe('finding page', () => {
               { key: 'scope', delta: 0, params: { scope: 'prod' } },
               { key: 'fix', delta: 0, params: { available: true, version: '4.17.21' } },
             ],
+            plan: PLAN,
           },
         ],
         history: [],
@@ -222,6 +235,21 @@ describe('finding page', () => {
     expect(calc.getAllByRole('cell').map((td) => td.textContent)).toEqual(['base P2', '\u22121', '\u00b10', '\u00b10', 'P1'])
     expect(screen.getByText(/does not change the priority/)).toBeInTheDocument()
     expect(document.title).toBe('CVE-2021-23337 in lodash · GitV')
+    expect(screen.getByText('Update the direct dependency')).toBeInTheDocument()
+    expect(screen.getByText('npm install lodash@4.17.21')).toBeInTheDocument()
+    expect(await screen.findByText('CVE-2021-23337 in lodash 4.17.20 (P1)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy pull request' })).toBeInTheDocument()
+  })
+
+  it('copies a draft and says so', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(DRAFTS))
+    const { CopyBlock } = await import('./components/ui')
+    render(<CopyBlock label="Issue" title={DRAFTS.issue.title} text={DRAFTS.issue.body} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Copy issue' }))
+    expect(writeText).toHaveBeenCalledWith(`${DRAFTS.issue.title}\n\n${DRAFTS.issue.body}`)
+    expect(await screen.findByText('Issue copied')).toBeInTheDocument()
   })
 })
 

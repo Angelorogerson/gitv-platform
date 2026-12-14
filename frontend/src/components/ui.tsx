@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { NoticeKind } from '../format'
 
@@ -139,5 +139,49 @@ export function DependencyPath(props: { path: string[]; lockfile: string; otherP
         </span>
       )}
     </span>
+  )
+}
+
+/** Text block with a copy button; "Copied" is announced to screen readers. */
+export function CopyBlock(props: { label: string; title?: string; text: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  useEffect(() => {
+    if (state === 'idle') return
+    const timer = setTimeout(() => setState('idle'), 2000)
+    return () => clearTimeout(timer)
+  }, [state])
+
+  async function copy() {
+    const text = props.title ? `${props.title}\n\n${props.text}` : props.text
+    try {
+      await navigator.clipboard.writeText(text)
+      setState('copied')
+    } catch {
+      setState('failed')
+    }
+  }
+
+  return (
+    <div className="copy-block">
+      <div className="copy-head">
+        <span className="copy-label">{props.label}</span>
+        <button type="button" className="secondary small" onClick={() => void copy()}>
+          {state === 'copied' ? (
+            <>
+              <Icon name="check" /> Copied
+            </>
+          ) : (
+            `Copy ${props.label.toLowerCase()}`
+          )}
+        </button>
+        <span className="visually-hidden" aria-live="polite">
+          {state === 'copied' ? `${props.label} copied` : state === 'failed' ? 'Copying failed, select the text instead' : ''}
+        </span>
+      </div>
+      {props.title && <p className="copy-title">{props.title}</p>}
+      <pre className="copy-text" tabIndex={0}>
+        {props.text}
+      </pre>
+    </div>
   )
 }
