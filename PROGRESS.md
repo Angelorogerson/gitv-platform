@@ -116,3 +116,10 @@ Redesign Stufe A (R-0 bis R-7 aus Dokument 16 des Planungspakets), 14.12.2026:
 | R-5 | erledigt | Fund-Detail: Begründung als Rechnung, Fix-Spalte, Pfadkette, Verlauf als Tabelle |
 | R-6 | erledigt | Scan-Tabelle mit Auswahl zum Vergleich; Vergleich zeigt Kennungen statt `group_key` |
 | R-7 | teilweise | 22 Vitest-Tests grün, ESLint und `tsc` ohne Befund, Lighthouse Barrierefreiheit 100 auf allen vier Seiten (lokal gegen API-Attrappe), Slop-Prüfung ohne Treffer. Playwright lokal nicht gelaufen (Docker nicht verfügbar), läuft in `e2e.yml` |
+
+**Phase 5 – Remediation Workflow und Audit (Plan: 23 h, Ziel v0.6.0)**
+
+| AP | Stand | Ergebnis |
+|---|---|---|
+| AP-6.1 | offen | GitHub App registrieren und auf den Demo-Repos installieren (nur Leserechte); Schlüssel nur bei Render. Braucht dich in der GitHub-Oberfläche |
+| AP-5.1 | erledigt 14.12.2026 | Zustandsautomat als reine Funktion (`domain/remediation/workflow.py`); vollständige Matrix 8 Zustände × 13 Ereignisse × 2 Auslöser, Pflichtangaben, 180-Tage-Grenze, Hypothesis-Folgen (228 Tests); Zustandsdiagramm in `docs/architecture.md` |
