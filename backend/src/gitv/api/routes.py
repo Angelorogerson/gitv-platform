@@ -27,6 +27,7 @@ from gitv.api.schemas import (
     ScanSummary,
 )
 from gitv.api.security import client_key
+from gitv.domain.audit.chain import chain_status
 from gitv.domain.dependencies.models import Ecosystem
 from gitv.domain.findings.compare import FindingSnapshot, compare_scans
 from gitv.domain.priority.rules import DUE_DAYS
@@ -181,7 +182,7 @@ async def get_report(
     if summary["status"] != "finished":
         raise ProblemError(409, "scan_not_finished", "The scan is still running")
     findings, _ = await deps.read.scan_findings(scan_id, limit=10_000)
-    report = scan_report(summary, findings)
+    report = scan_report(summary, findings, chain_status(await deps.read.audit_trail()))
     if format == "md":
         return PlainTextResponse(scan_report_markdown(report), media_type="text/markdown")
     return JSONResponse(jsonable_encoder(report))

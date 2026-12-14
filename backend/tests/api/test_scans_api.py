@@ -4,6 +4,8 @@ import json
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.api.conftest import NPM_URL, Api
 from tests.conftest import FixedClock
@@ -132,6 +134,22 @@ async def test_report_json_and_markdown(api: Api) -> None:
     markdown = await api.client.get(f"/api/v1/scans/{scan['id']}/report", params={"format": "md"})
     assert markdown.headers["content-type"].startswith("text/markdown")
     assert "| P1 | CVE-2021-23337 | lodash | 4.17.20 |" in markdown.text
+    assert report["audit_chain"]["intact"] and report["audit_chain"]["events"] > 0
+    assert "Audit trail: hash chain intact" in markdown.text
+
+
+async def test_sec_09_report_shows_a_broken_chain(api: Api, engine: AsyncEngine) -> None:
+    """Someone with owner rights bypasses the trigger and edits history: the report says so."""
+    scan = await api.scan()
+    async with engine.begin() as conn:
+        await conn.execute(text("SET LOCAL session_replication_role = replica"))
+        target = await conn.scalar(text("SELECT max(id) FROM audit_events"))
+        await conn.execute(
+            text("UPDATE audit_events SET reason = 'edited' WHERE id = :id"), {"id": target}
+        )
+    report = (await api.client.get(f"/api/v1/scans/{scan['id']}/report")).json()
+    assert report["audit_chain"]["intact"] is False
+    assert report["audit_chain"]["first_break_id"] == target
 
 
 async def test_report_of_running_scan_is_409(api: Api) -> None:

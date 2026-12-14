@@ -19,6 +19,8 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "production"] = "development"
     database_url: str | None = None
+    # Role the app switches to after connecting (migration 0003, SEC-09); None keeps the owner.
+    database_role: str | None = None
     github_token: SecretStr | None = None  # optional, raises the GitHub quota
     worker_enabled: bool = True  # scan worker inside the web process (ADR-0008)
     trusted_proxy_hops: int = 0  # 1 behind Render's proxy: use the last X-Forwarded-For entry

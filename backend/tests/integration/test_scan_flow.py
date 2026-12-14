@@ -7,7 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -23,7 +23,7 @@ from gitv.jobs.worker import ScanWorker
 from gitv.ports.store import ScanRecord
 from gitv.services.collect import resolve_head
 from gitv.services.scan_service import ScanService
-from tests.conftest import FixedClock
+from tests.conftest import APP_ROLE, FixedClock
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 DEMO = RepoRef("demo", "npm")
@@ -128,6 +128,36 @@ async def test_fr_ra_02_audit_is_append_only(
         with pytest.raises(DBAPIError, match="append-only"):
             async with engine.begin() as conn:
                 await conn.execute(text(statement))
+
+
+async def test_sec_09_app_role_may_only_read_and_append_audit(
+    engine: AsyncEngine,
+    app_engine: AsyncEngine,
+    folder: Path,
+    osv: RecordedAdvisorySource,
+    clock: FixedClock,
+) -> None:
+    """AP-5.4: the whole scan runs as gitv_app; changing history is refused by the rights."""
+    del engine  # cleanup only
+    store, host = PostgresStore(app_engine), FolderRepositoryHost(folder)
+    await queue_scan(store, host, clock)
+    await worker(app_engine, host, osv, clock).run_once()
+    async with app_engine.connect() as conn:
+        assert await conn.scalar(text("SELECT current_user")) == APP_ROLE
+        assert await conn.scalar(select(func.count()).select_from(audit_events)) > 0
+    for statement in (
+        "UPDATE audit_events SET actor = 'x'",
+        "DELETE FROM audit_events",
+        "TRUNCATE audit_events",
+        "CREATE TABLE gitv_probe (id int)",
+        "DELETE FROM alembic_version",
+    ):
+        with pytest.raises(DBAPIError, match="permission denied"):
+            async with app_engine.begin() as conn:
+                await conn.execute(text(statement))
+    # SET ROLE survives a rolled back transaction on a pooled connection
+    async with app_engine.connect() as conn:
+        assert await conn.scalar(text("SELECT current_user")) == APP_ROLE
 
 
 async def test_two_workers_never_take_the_same_scan(

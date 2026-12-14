@@ -392,6 +392,16 @@ class PostgresReadModel:
             ],
         }
 
+    async def audit_trail(self) -> list[dict[str, Any]]:
+        """The whole audit trail in chain order, for the chain check (SEC-09)."""
+        async with self._engine.connect() as conn:
+            rows = (
+                (await conn.execute(select(audit_events).order_by(audit_events.c.id)))
+                .mappings()
+                .all()
+            )
+        return [dict(r) for r in rows]
+
     async def ready(self) -> bool:
         async with self._engine.connect() as conn:
             return await conn.scalar(select(1)) == 1

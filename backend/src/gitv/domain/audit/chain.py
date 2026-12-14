@@ -41,3 +41,13 @@ def first_break(events: Sequence[Mapping[str, Any]]) -> int | None:
             return index
         previous = str(event["hash"])
     return None
+
+
+def chain_status(events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Result of the chain check for the report (SEC-09): intact, count, first broken id."""
+    index = first_break(events)
+    return {
+        "intact": index is None,
+        "events": len(events),
+        "first_break_id": None if index is None else events[index].get("id"),
+    }

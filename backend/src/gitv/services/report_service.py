@@ -5,9 +5,12 @@ from typing import Any
 PRIORITIES = ("P1", "P2", "P3", "P4")
 
 
-def scan_report(summary: dict[str, Any], findings: list[dict[str, Any]]) -> dict[str, Any]:
+def scan_report(
+    summary: dict[str, Any], findings: list[dict[str, Any]], audit_chain: dict[str, Any]
+) -> dict[str, Any]:
     repository = summary["repository"]
     return {
+        "audit_chain": audit_chain,
         "repository": f"{repository['owner']}/{repository['name']}",
         "commit_sha": summary["commit_sha"],
         "finished_at": summary["finished_at"],
@@ -40,6 +43,12 @@ def _cell(value: Any) -> str:
     return text.replace("|", "\\|").replace("\n", " ")
 
 
+def _chain_text(chain: dict[str, Any]) -> str:
+    if chain["intact"]:
+        return f"hash chain intact ({chain['events']} events)"
+    return f"hash chain BROKEN at event {chain['first_break_id']} ({chain['events']} events)"
+
+
 def scan_report_markdown(report: dict[str, Any]) -> str:
     finished = report["finished_at"]
     lines = [
@@ -53,6 +62,7 @@ def scan_report_markdown(report: dict[str, Any]) -> str:
         "- Findings: "
         + ", ".join(f"{p} {report['findings_by_priority'].get(p, 0)}" for p in PRIORITIES),
         f"- GitV version: {report['gitv_version']}",
+        f"- Audit trail: {_chain_text(report['audit_chain'])}",
         "",
         "| Priority | Advisory | Package | Version | Severity | CVSS | Fixed in | Direct | Scope |",
         "|---|---|---|---|---|---|---|---|---|",

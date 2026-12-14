@@ -14,7 +14,7 @@ from gitv.adapters.postgres.store import PostgresStore
 from gitv.api.app import create_app
 from gitv.api.container import Container
 from gitv.config import Settings
-from tests.conftest import FixedClock
+from tests.conftest import APP_ROLE, FixedClock
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 
@@ -29,7 +29,7 @@ def api_schema(
     settings_ = Settings(worker_enabled=False, scans_per_hour_per_ip=10_000, scans_per_day=10_000)
 
     async def factory() -> Container:
-        engine = create_engine(database_url)
+        engine = create_engine(database_url, APP_ROLE)
         return Container(
             settings=settings_,
             host=FolderRepositoryHost(root),
