@@ -106,6 +106,33 @@ sequenceDiagram
   G->>G: Fund auf Fixed, Vorher-Nachher, Audit
 ```
 
+**5a. Zustände eines Fundes (FR-RW-01, FR-RW-02, AP-5.1)**
+
+Umgesetzt als reine Funktion in `backend/src/gitv/domain/remediation/workflow.py`: `transition(Zustand, Ereignis, Kontext)` ergibt den neuen Zustand mit den zu speichernden Angaben oder einen Fehler. Jeder Übergang, der hier fehlt, wird mit `invalid_transition` abgelehnt; fehlende Pflichtangaben mit `validation_error`. Die vollständige Matrix (8 Zustände, 13 Ereignisse, 2 Auslöser) steht in `tests/unit/test_workflow.py`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open
+    Open --> Triaged: triage (Nutzer)
+    Open --> RemediationPlanned: plan, Maßnahme (Nutzer)
+    Triaged --> RemediationPlanned: plan, Maßnahme (Nutzer)
+    Open --> AcceptedRisk: Begründung, Ablauf bis 180 Tage (Nutzer)
+    Triaged --> AcceptedRisk: Begründung, Ablauf bis 180 Tage (Nutzer)
+    RemediationPlanned --> AcceptedRisk: Begründung, Ablauf bis 180 Tage (Nutzer)
+    Open --> FalsePositive: Begründung (Nutzer)
+    Triaged --> FalsePositive: Begründung (Nutzer)
+    RemediationPlanned --> ChangeProposed: PR-Nummer (Nutzer oder System)
+    ChangeProposed --> ValidationRunning: Checks gelesen (System)
+    ValidationRunning --> Fixed: Nachweise nach FR-CV-05 (System)
+    ValidationRunning --> RemediationPlanned: failed oder no_checks (System)
+    ChangeProposed --> RemediationPlanned: PR ohne Merge geschlossen (System)
+    Fixed --> Open: Fund taucht wieder auf (System)
+    FalsePositive --> Open: Fund taucht wieder auf (System)
+    AcceptedRisk --> Open: abgelaufen oder Schweregrad gestiegen (System)
+```
+
+Nicht im Diagramm, um es lesbar zu halten: Aus jedem Zustand außer Fixed führt "Fund im Scan des Standard-Branches verschwunden" (System) nach Fixed, mit dem Vermerk "not confirmed by CI".
+
 **6. Technologien**
 
 | Bereich | Wahl | Begründung |
