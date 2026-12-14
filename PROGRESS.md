@@ -6,12 +6,12 @@ Je Arbeitspaket: erledigt am, gemessene Zahlen, Abweichungen vom Plan.
 
 | AP | Stand | Notiz |
 |---|---|---|
-| AP-0.1 | lokal erledigt | Repository, Lizenz, README, `docs/`; offen: GitHub-Repository, Branch-Schutz, Milestones und Issues (`scripts/create-github-issues.ps1`) |
-| AP-0.2 | lokal erledigt | Backend-Gerüst |
-| AP-0.3 | lokal erledigt | Frontend-Gerüst |
-| AP-0.4 | lokal erledigt | Docker Compose, `ci.yml`; offen: erster grüner Lauf auf GitHub |
-| AP-0.5 | lokal erledigt | Demo-Repos; OSV-Scanner-Ergebnis in `docs/baseline/` |
-| AP-0.6 | vorbereitet | Dockerfile, `/health`; offen: Neon, Render, öffentliche Adresse |
+| AP-0.1 | erledigt 12.12.2026 | Repositories öffentlich auf GitHub; `main` geschützt (PR, Checks backend, frontend, secrets, playwright, image); 9 Milestones, 55 Issues; Secret Scanning mit Push Protection, Dependabot, CodeQL, Private Vulnerability Reporting |
+| AP-0.2 | erledigt | Backend-Gerüst |
+| AP-0.3 | erledigt | Frontend-Gerüst |
+| AP-0.4 | erledigt 12.12.2026 | Docker Compose, `ci.yml`; erster Lauf auf GitHub grün (47 s) |
+| AP-0.5 | erledigt 12.12.2026 | Demo-Repos öffentlich, Tag `baseline`, CI grün, Dependabot aus; OSV-Scanner-Ergebnis in `docs/baseline/` |
+| AP-0.6 | erledigt 14.12.2026 | https://gitv-platform.onrender.com, Neon in AWS Frankfurt (direkte Verbindung ohne Pooler), Render Free in Frankfurt |
 
 Entscheidungen:
 
@@ -19,7 +19,11 @@ Entscheidungen:
 - Ablageort des OSV-Scanner-Maßstabs: `docs/baseline/` (Stand 12.12.2026: npm 21, Python 33 verschiedene Kennungen).
 - TypeScript 6.0 statt 7.0: typescript-eslint unterstützt 7.0 noch nicht.
 - Vite-Vorlage nutzt oxlint; ersetzt durch ESLint nach Plan.
-- Offene Schritte von Hand: `docs/phase-0-online.md`.
+- Anleitung der Schritte von Hand: `docs/phase-0-online.md`.
+- OP-7, Bedingungen Render Free (Stand 14.12.2026): 750 Instanzstunden im Monat, Schlafen nach 15 Minuten ohne Zugriff, 512 MB RAM.
+- OP-7, Neon Free: Projekt mit PostgreSQL 18.7 statt 17 wie lokal und in der CI; Migrationen und `/ready` darauf geprüft. Bedingungen des Plans noch nachtragen.
+- Neon über `neon init` verknüpft; `.env.local` und `.neon` von Git ausgeschlossen. Das Passwort von `neondb_owner` wurde am 12.12.2026 zurückgesetzt, weil es im Arbeitsprotokoll stand.
+- GitHub ohne Token: Auf Render war das anonyme Kontingent (60 je Stunde und IP) durch andere Dienste verbraucht, Scans endeten mit `rate_limited`. Übergang bis zur GitHub App (Phase 5): Fine-grained Token nur für öffentliche Repositories, lesend, 90 Tage, als `GITV_GITHUB_TOKEN` bei Render.
 
 **Phase 1 – Repository Connector und Dependency Intelligence (Plan: 24 h)**
 
@@ -77,7 +81,7 @@ Tor Phase 3:
 - Scan bis zum gespeicherten Ergebnis: erfüllt mit Ordner-Attrappe und PostgreSQL (`test_gate_scan_store_update_compare`).
 - Zweiter Scan nach Update zeigt den Fund als behoben: erfüllt (lodash 4.17.20 auf 4.17.21, zwei Funde behoben).
 - Vergleichsbericht ohne unerklärte Abweichung: erfüllt.
-- Abweichung: Der Scan über die GitHub-URL der Demo-Repos fehlt, weil sie noch nicht auf GitHub liegen; über die URL getestet mit `facebook/create-react-app` und `mozilla/pdf.js`.
+- Scan über die GitHub-URL der Demo-Repos: nachgeholt am 14.12.2026 auf der Online-Instanz (siehe Tor Phase 4).
 
 **Phase 4 – API und Oberfläche (Plan: 26 h)**
 
@@ -88,13 +92,14 @@ Tor Phase 3:
 | AP-4.3 | erledigt 12.12.2026 | Start, Scan-Status (2 s), Fundliste mit Filtern in der Adresszeile; Beispiele vorläufig pallets/flask und mozilla/pdf.js |
 | AP-4.4 | erledigt 12.12.2026 | Fund-Detail mit Begründung in fester Reihenfolge, Vergleichsseite |
 | AP-4.5 | erledigt 12.12.2026 | 15 bösartige URL-Varianten, Kopfzeilen-Test, Text statt HTML |
-| AP-4.6 | lokal erledigt 12.12.2026 | Zwei Playwright-Tests, `e2e.yml`, Image als Nicht-Root (304 MB); Deploy offen |
+| AP-4.6 | erledigt 14.12.2026 | Zwei Playwright-Tests, `e2e.yml` auf GitHub grün, Image als Nicht-Root (304 MB), Deploy auf Render |
 
 Tor Phase 4:
 
-- Online-Scan eines Demo-Repos nach Kaltstart: offen (braucht GitHub, Neon, Render; `docs/phase-0-online.md`). Lokal mit `docker compose --profile app up --build` erfüllt.
+- Online-Scan der Demo-Repos: erfüllt am 14.12.2026. npm 52 Pakete, 20 Funde (P1 2, P2 9, P3 4, P4 5), alle 21 Kennungen von OSV-Scanner; Python 16 Pakete, 18 Funde (P2 12, P3 5, P4 1), alle 33 Kennungen. Scan-Dauer je etwa 3 s.
+- Kaltstart: `/health` nach 19 Minuten Ruhe in 27,5 s, danach 0,27 s. Die Scans liefen auf der warmen Instanz, Kaltstart separat gemessen.
 - Sechster Scan in einer Stunde ergibt 429: erfüllt (`test_sixth_scan_in_an_hour_is_429`).
 - Lighthouse Barrierefreiheit mindestens 90: erfüllt, 100 auf Start, Scan und Fund (lokal, Lighthouse 12; Leistung 99, 84, 94).
 - Keine Fehler in der Browserkonsole: erfüllt (Start, Scan, Fund).
-- Abweichung: Die Beispiel-Repos auf der Startseite sind fremde öffentliche Repos, bis die Demo-Repos auf GitHub liegen (`VITE_EXAMPLE_REPOS` beim Build setzen).
+- Startseite zeigt die Demo-Repos als Beispiele (`VITE_EXAMPLE_REPOS` als Build-Parameter im `Dockerfile`).
 
