@@ -204,6 +204,30 @@ async def test_finding_detail(api: Api) -> None:
     assert (await api.client.get("/api/v1/findings/999999")).status_code == 404
 
 
+async def test_finding_plan_and_drafts(api: Api) -> None:
+    """AP-5.2 and AP-5.3 over the API: every occurrence has a plan, drafts for every finding."""
+    scan = await api.scan()
+    items = (
+        await api.client.get(f"/api/v1/scans/{scan['id']}/findings", params={"limit": 100})
+    ).json()["items"]
+    measures = set()
+    for item in items:
+        detail = (await api.client.get(f"/api/v1/findings/{item['id']}")).json()
+        plan = detail["occurrences"][0]["plan"]
+        measures.add(plan["measure"])
+        assert plan["package"] == detail["package_name"]
+        display_id = detail["advisory"]["display_id"]
+        assert display_id in plan["resolved"] + plan["unresolved"]
+        if detail["occurrences"][0]["fixed_version"]:
+            assert display_id in plan["resolved"] and plan["candidate"]
+        drafts = (await api.client.get(f"/api/v1/findings/{item['id']}/drafts")).json()
+        assert display_id in drafts["issue"]["title"]
+        assert f"`{display_id}`" in drafts["issue"]["body"]
+        assert (drafts["pull_request"] is None) == (plan["candidate"] is None)
+    assert "update_direct" in measures and "update_parent" in measures
+    assert (await api.client.get("/api/v1/findings/999999/drafts")).status_code == 404
+
+
 async def test_no_supported_manifests_scan(api: Api) -> None:
     summary = await api.scan("https://github.com/demo/empty")
     assert summary["outcome"] == "no_supported_manifests"

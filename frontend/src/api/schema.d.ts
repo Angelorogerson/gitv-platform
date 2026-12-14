@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings/{finding_id}/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Drafts
+         * @description FR-RW-06 for the most urgent occurrence (the first one).
+         */
+        get: operations["get_drafts_api_v1_findings__finding_id__drafts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -244,6 +264,23 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** DraftOut */
+        DraftOut: {
+            /** Body */
+            body: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * DraftsOut
+         * @description Issue and pull request text from fixed templates (FR-RW-06).
+         */
+        DraftsOut: {
+            issue: components["schemas"]["DraftOut"];
+            /** Lockfile */
+            lockfile: string;
+            pull_request: components["schemas"]["DraftOut"] | null;
+        };
         /** FindingDetail */
         FindingDetail: {
             advisory: components["schemas"]["AdvisoryRef"];
@@ -385,6 +422,7 @@ export interface components {
             other_paths: number;
             /** Path */
             path: string[];
+            plan: components["schemas"]["PlanOut"];
             /** Priority */
             priority: number;
             /** Purl */
@@ -420,6 +458,39 @@ export interface components {
             new_versions: string[];
             /** Old Versions */
             old_versions: string[];
+        };
+        /**
+         * PlanOut
+         * @description Remediation plan for one package version in one lockfile (FR-RW-05).
+         */
+        PlanOut: {
+            /** Candidate */
+            candidate: string | null;
+            /** Command */
+            command: string | null;
+            /** Ecosystem */
+            ecosystem: string;
+            /** Installed */
+            installed: string;
+            /** Lockfile */
+            lockfile: string;
+            /** Major Update */
+            major_update: boolean;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "update_direct" | "update_parent" | "no_fix_monitor" | "manual";
+            /** Package */
+            package: string;
+            /** Parent */
+            parent: string | null;
+            /** Path */
+            path: string[];
+            /** Resolved */
+            resolved: string[];
+            /** Unresolved */
+            unresolved: string[];
         };
         /** Reason */
         Reason: {
@@ -589,6 +660,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FindingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_drafts_api_v1_findings__finding_id__drafts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftsOut"];
                 };
             };
             /** @description Validation Error */

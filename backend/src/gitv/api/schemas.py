@@ -154,6 +154,36 @@ class ComparisonOut(BaseModel):
     changed_packages: list[PackageChangeOut]
 
 
+class PlanOut(BaseModel):
+    """Remediation plan for one package version in one lockfile (FR-RW-05)."""
+
+    ecosystem: str
+    package: str
+    installed: str
+    lockfile: str
+    candidate: str | None
+    major_update: bool
+    measure: Literal["update_direct", "update_parent", "no_fix_monitor", "manual"]
+    parent: str | None
+    resolved: list[str]
+    unresolved: list[str]
+    path: list[str]
+    command: str | None
+
+
+class DraftOut(BaseModel):
+    title: str
+    body: str
+
+
+class DraftsOut(BaseModel):
+    """Issue and pull request text from fixed templates (FR-RW-06)."""
+
+    lockfile: str
+    issue: DraftOut
+    pull_request: DraftOut | None
+
+
 class OccurrenceOut(BaseModel):
     version: str
     purl: str
@@ -166,6 +196,7 @@ class OccurrenceOut(BaseModel):
     fix_available: bool
     priority: int
     reasons: list[Reason]
+    plan: PlanOut
 
 
 class HistoryEntry(BaseModel):
