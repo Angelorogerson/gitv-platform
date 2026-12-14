@@ -26,7 +26,10 @@ Diese Schritte brauchen deine Konten und lassen sich nicht aus dem Repository er
 
 1. Bedingungen des kostenlosen Plans prüfen und notieren (OP-7).
 2. New, Web Service, Repository `gitv-platform`, Laufzeit Docker, Plan Free.
-3. Umgebungsvariablen: `GITV_ENVIRONMENT=production`, `GITV_DATABASE_URL=<Neon-Adresse>`, `GITV_TRUSTED_PROXY_HOPS=1`. `PORT` setzt Render selbst.
+3. Umgebungsvariablen: `GITV_ENVIRONMENT=production`, `GITV_DATABASE_URL=<Neon-Adresse>`, `GITV_TRUSTED_PROXY_HOPS=1`, `GITV_GITHUB_TOKEN=<Token>`. `PORT` setzt Render selbst.
+   - Das Token ist Pflicht für den Betrieb: Ohne Token erlaubt GitHub 60 Anfragen je Stunde und IP-Adresse, und Render teilt seine ausgehenden Adressen mit vielen anderen Diensten. Das Kontingent ist dann fast immer leer, und jeder Scan endet mit "GitHub is limiting requests right now". Mit Token gelten 5.000 Anfragen je Stunde für dein Konto.
+   - Token anlegen: GitHub, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token. Name `gitv-render`, Ablaufdatum setzen (zum Beispiel 90 Tage, im Betriebshandbuch notieren), Repository access *Public repositories (read-only)*, keine weiteren Rechte.
+   - Das Token nur bei Render eintragen, nie ins Repository oder in `.env.example`. Läuft es ab, scheitern Scans wieder mit derselben Meldung.
 4. Health Check Path: `/health`.
 5. Nach dem Deploy `https://<name>.onrender.com/health` aufrufen. Erwartet: `{"status":"ok","version":"0.5.0"}`. Danach `/ready` (200) und einen Scan über die Startseite.
 

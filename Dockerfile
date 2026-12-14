@@ -7,6 +7,9 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+# Example repositories on the start page (AP-4.3); override with --build-arg.
+ARG VITE_EXAMPLE_REPOS=https://github.com/Angelorogerson/gitv-demo-npm,https://github.com/Angelorogerson/gitv-demo-python
+ENV VITE_EXAMPLE_REPOS=$VITE_EXAMPLE_REPOS
 RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.13.14 AS uv

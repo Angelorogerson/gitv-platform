@@ -1,5 +1,9 @@
 **GitV**
 
+[![ci](https://github.com/Angelorogerson/gitv-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Angelorogerson/gitv-platform/actions/workflows/ci.yml) [![e2e](https://github.com/Angelorogerson/gitv-platform/actions/workflows/e2e.yml/badge.svg)](https://github.com/Angelorogerson/gitv-platform/actions/workflows/e2e.yml)
+
+Online: https://gitv-platform.onrender.com (Render Free, schläft nach 15 Minuten; der erste Aufruf danach dauert länger)
+
 **Repository Vulnerability Intelligence, Remediation & Verification**
 
 *Detect. Prioritize. Remediate. Verify.*
