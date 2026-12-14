@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 
@@ -53,6 +54,11 @@ def create_app(
             return
         engine = create_engine(settings.database_url)
         token = settings.github_token.get_secret_value() if settings.github_token else None
+        if production and token is None:
+            logging.getLogger(__name__).warning(
+                "GITV_GITHUB_TOKEN is not set: GitHub allows 60 requests per hour per IP, "
+                "and hosted services share outbound IPs, so scans will fail with rate_limited"
+            )
         async with (
             GitHubRepositoryHost.create_client() as github_client,
             OsvAdvisorySource.create_client() as osv_client,

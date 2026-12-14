@@ -13,6 +13,7 @@ export interface Problem {
   status: number
   code: string
   detail: string
+  reset_at?: string | null
 }
 
 export class ApiError extends Error {
@@ -32,7 +33,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let problem: Problem = { status: response.status, code: 'error', detail: response.statusText }
     try {
       const body = (await response.json()) as Partial<Problem>
-      problem = { status: response.status, code: body.code ?? 'error', detail: body.detail ?? problem.detail }
+      problem = {
+        status: response.status,
+        code: body.code ?? 'error',
+        detail: body.detail ?? problem.detail,
+        reset_at: body.reset_at ?? null,
+      }
     } catch {
       // body was not JSON; keep the status text
     }
@@ -68,7 +74,12 @@ const MESSAGES: Record<string, string> = {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    return MESSAGES[error.problem.code] ?? error.problem.detail
+    const message = MESSAGES[error.problem.code] ?? error.problem.detail
+    const reset = error.problem.reset_at ? new Date(error.problem.reset_at) : null
+    if (error.problem.code === 'rate_limited' && reset && !Number.isNaN(reset.getTime())) {
+      return `${message} GitHub allows new requests again at ${reset.toLocaleTimeString()}.`
+    }
+    return message
   }
   return 'Something went wrong. Please try again.'
 }
