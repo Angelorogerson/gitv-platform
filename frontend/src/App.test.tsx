@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { makeQueryClient, routes } from './routes'
@@ -58,10 +58,43 @@ function renderAt(path: string) {
 afterEach(() => vi.restoreAllMocks())
 
 describe('start page', () => {
-  it('shows the form and the claim', () => {
+  it('shows the form and the four steps', () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json({ status: 404, code: 'not_found', detail: 'x' }, 404))
     renderAt('/')
-    expect(screen.getByRole('heading', { level: 1, name: /scan a public github repository/i })).toBeInTheDocument()
-    expect(screen.getByText('Detect. Prioritize. Remediate. Verify.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /find vulnerable dependencies/i })).toBeInTheDocument()
+    expect(screen.getAllByText(/^(Detect|Prioritize|Remediate|Verify)$/).map((e) => e.textContent)).toEqual([
+      'Detect', 'Prioritize', 'Remediate', 'Verify',
+    ])
+    expect(document.title).toBe('GitV')
+  })
+
+  it('opens the last result of an example repository', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      String(input).includes('/repositories/pallets/flask')
+        ? json({
+            owner: 'pallets', name: 'flask', default_branch: 'main', latest_completed_scan_id: 41,
+            open_findings_by_priority: { P1: 2, P2: 0, P3: 1, P4: 0 },
+            scans: [{ id: 41, commit_sha: 'b'.repeat(40), status: 'finished', outcome: 'completed',
+              created_at: '2026-12-12T10:00:00Z', finished_at: '2026-12-12T10:00:05Z' }],
+          })
+        : json({ status: 404, code: 'not_found', detail: 'x' }, 404),
+    )
+    renderAt('/')
+    expect(await screen.findByRole('link', { name: 'Open result' })).toHaveAttribute('href', '/scans/41')
+    expect(screen.getByRole('button', { name: 'Use this URL' })).toBeInTheDocument()
+  })
+
+  it('shows a GitHub limit as waiting, not as an error', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) =>
+      init?.method === 'POST'
+        ? json({ status: 503, code: 'rate_limited', detail: 'x' }, 503)
+        : json({ status: 404, code: 'not_found', detail: 'x' }, 404),
+    )
+    renderAt('/')
+    await userEvent.type(screen.getByLabelText('Repository URL'), 'https://github.com/a/b')
+    await userEvent.click(screen.getByRole('button', { name: 'Scan repository' }))
+    expect(await screen.findByText('The scan could not start yet')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('maps API problems to readable messages', async () => {
@@ -70,15 +103,17 @@ describe('start page', () => {
     )
     renderAt('/')
     await userEvent.type(screen.getByLabelText('Repository URL'), 'https://github.com/a/b')
-    await userEvent.click(screen.getByRole('button', { name: 'Scan' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Scan repository' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/public GitHub URL/)
   })
 
   it('navigates to the scan after starting it', async () => {
-    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(SCAN, 202))
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) =>
+      init?.method === 'POST' ? json(SCAN, 202) : json({ status: 404, code: 'not_found', detail: 'x' }, 404),
+    )
     const router = renderAt('/')
     await userEvent.type(screen.getByLabelText('Repository URL'), 'https://github.com/demo/npm')
-    await userEvent.click(screen.getByRole('button', { name: 'Scan' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Scan repository' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/scans/7'))
   })
 })
@@ -90,7 +125,9 @@ describe('scan page', () => {
     )
     renderAt('/scans/7')
     expect(await screen.findByRole('link', { name: 'CVE-2021-23337' })).toHaveAttribute('href', '/findings/3')
-    expect(screen.getByText('High (7.2)')).toBeInTheDocument()
+    const row = within(screen.getByRole('link', { name: 'CVE-2021-23337' }).closest('tr') as HTMLElement)
+    expect(row.getByText('High')).toBeInTheDocument()
+    expect(row.getByText('7.2')).toBeInTheDocument()
     expect(screen.getByText('4.17.21')).toBeInTheDocument()
     expect(document.querySelector('img')).toBeNull()
   })
@@ -110,6 +147,7 @@ describe('scan page', () => {
     )
     renderAt('/scans/7?priority=1&scope=dev')
     expect(await screen.findByText('No findings match these filters.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument()
     const urls = fetch.mock.calls.map(([u]) => String(u))
     expect(urls.some((u) => u.includes('priority=1') && u.includes('scope=dev'))).toBe(true)
   })
@@ -117,7 +155,22 @@ describe('scan page', () => {
   it('shows a running scan', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(() => json({ ...SCAN, status: 'running', outcome: null }))
     renderAt('/scans/7')
-    expect(await screen.findByText(/Scanning lockfiles/)).toHaveAttribute('role', 'status')
+    expect(await screen.findByText('Scanning lockfiles and advisories…')).toHaveAttribute('role', 'status')
+  })
+
+  it('loads more than one page of findings (R-0)', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input)
+      if (url.includes('cursor=next')) return json({ items: [{ ...FINDING, id: 4, advisory: { display_id: 'GHSA-xxxx', ids: ['GHSA-xxxx'] } }], next_cursor: null })
+      if (url.includes('/findings')) return json({ items: [FINDING], next_cursor: 'next' })
+      return json(SCAN)
+    })
+    renderAt('/scans/7')
+    await userEvent.click(await screen.findByRole('button', { name: 'Show more findings' }))
+    expect(await screen.findByRole('link', { name: 'GHSA-xxxx' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CVE-2021-23337' })).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([u]) => String(u).includes('limit=100'))).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Show more findings' })).toBeNull()
   })
 })
 
@@ -158,14 +211,17 @@ describe('finding page', () => {
     expect(await screen.findByText(/Command injection/)).toBeInTheDocument()
     expect(document.querySelector('img')).toBeNull()
     expect(screen.getByText('7 days')).toBeInTheDocument()
-    const lines = screen.getAllByRole('listitem').map((li) => li.textContent)
-    expect(lines.slice(0, 5)).toEqual([
-      'Severity High (7.2) (CVSS_V3 from GHSA-35jh-r3h4-6jhm): base P2',
-      'Direct dependency: -1',
-      'Used in production: 0',
-      'Fix available (4.17.21): 0',
-      'Status: Open (does not change the priority)',
+    const calc = within(screen.getByRole('table', { name: /priority calculation/i }))
+    expect(calc.getAllByRole('rowheader').map((th) => th.textContent)).toEqual([
+      'Severity High 7.2CVSS_V3 from GHSA-35jh-r3h4-6jhm',
+      'Direct dependency',
+      'Used in production',
+      'Fix available (4.17.21)',
+      'Result',
     ])
+    expect(calc.getAllByRole('cell').map((td) => td.textContent)).toEqual(['base P2', '\u22121', '\u00b10', '\u00b10', 'P1'])
+    expect(screen.getByText(/does not change the priority/)).toBeInTheDocument()
+    expect(document.title).toBe('CVE-2021-23337 in lodash · GitV')
   })
 })
 
@@ -188,9 +244,11 @@ describe('states', () => {
     expect(screen.getByText(/yarn.lock/)).toBeInTheDocument()
   })
 
-  it('fills the field from an example', async () => {
+  it('fills the field from an example that was not scanned yet', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json({ status: 404, code: 'not_found', detail: 'x' }, 404))
     renderAt('/')
-    await userEvent.click(screen.getByRole('button', { name: 'pallets/flask' }))
+    const buttons = await screen.findAllByRole('button', { name: 'Use this URL' })
+    await userEvent.click(buttons[0])
     expect(screen.getByLabelText('Repository URL')).toHaveValue('https://github.com/pallets/flask')
   })
 })
@@ -223,8 +281,17 @@ describe('repository page', () => {
     )
     renderAt('/repositories/demo/npm?base=1&head=2')
     expect(await screen.findByRole('heading', { name: 'Fixed (1)' })).toBeInTheDocument()
-    expect(screen.getByText('minimist: CVE-2021-44906')).toBeInTheDocument()
+    const fixed = within(screen.getByRole('region', { name: 'Fixed (1)' }))
+    expect(fixed.getByRole('cell', { name: 'CVE-2021-44906' })).toBeInTheDocument()
+    expect(fixed.getByRole('cell', { name: 'minimist' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'New (0)' })).toBeInTheDocument()
-    expect(screen.getByText('minimist: 1.2.5 → 1.2.6')).toBeInTheDocument()
+    const changed = within(screen.getByRole('region', { name: 'Changed packages (1)' }))
+    expect(changed.getAllByRole('cell').map((td) => td.textContent)).toEqual(['minimist', '1.2.5', '1.2.6'])
+  })
+
+  it('shows a page for unknown addresses', () => {
+    renderAt('/nowhere')
+    expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Scan a repository' })).toHaveLength(2)
   })
 })
