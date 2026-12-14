@@ -123,3 +123,4 @@ Redesign Stufe A (R-0 bis R-7 aus Dokument 16 des Planungspakets), 14.12.2026:
 |---|---|---|
 | AP-6.1 | offen | GitHub App registrieren und auf den Demo-Repos installieren (nur Leserechte); Schlüssel nur bei Render. Braucht dich in der GitHub-Oberfläche |
 | AP-5.1 | erledigt 14.12.2026 | Zustandsautomat als reine Funktion (`domain/remediation/workflow.py`); vollständige Matrix 8 Zustände × 13 Ereignisse × 2 Auslöser, Pflichtangaben, 180-Tage-Grenze, Hypothesis-Folgen (228 Tests); Zustandsdiagramm in `docs/architecture.md` |
+| AP-5.2 | erledigt 14.12.2026 | Update-Kandidat (größte korrigierte Version, also kleinste, die alle behebt), `major_update`, Maßnahme nach FR-RW-04 (`update_parent` nennt das Elternpaket), Plan nach FR-RW-05 mit Befehl (`npm install`, `npm ls`, `uv lock --upgrade-package`, `pip install`); 17 Tests |
