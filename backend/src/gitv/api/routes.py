@@ -1,7 +1,7 @@
 """Stage-A endpoints (11 section 2, AP-4.1)."""
 
 from datetime import timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
@@ -15,6 +15,7 @@ from gitv.api.problems import ProblemError
 from gitv.api.schemas import (
     ComparisonOut,
     ComponentPage,
+    DraftsOut,
     FindingDetail,
     FindingPage,
     FindingRef,
@@ -26,8 +27,12 @@ from gitv.api.schemas import (
     ScanSummary,
 )
 from gitv.api.security import client_key
+from gitv.domain.audit.chain import chain_status
+from gitv.domain.dependencies.models import Ecosystem
 from gitv.domain.findings.compare import FindingSnapshot, compare_scans
 from gitv.domain.priority.rules import DUE_DAYS
+from gitv.domain.remediation.drafts import DraftInput, issue_draft, pull_request_draft
+from gitv.domain.remediation.plan import Plan, PlanFinding, PlanInput, make_plan
 from gitv.domain.repository.ref import parse_repo_url
 from gitv.ports.repository_host import (
     RateLimitedError,
@@ -177,7 +182,7 @@ async def get_report(
     if summary["status"] != "finished":
         raise ProblemError(409, "scan_not_finished", "The scan is still running")
     findings, _ = await deps.read.scan_findings(scan_id, limit=10_000)
-    report = scan_report(summary, findings)
+    report = scan_report(summary, findings, chain_status(await deps.read.audit_trail()))
     if format == "md":
         return PlainTextResponse(scan_report_markdown(report), media_type="text/markdown")
     return JSONResponse(jsonable_encoder(report))
@@ -235,16 +240,69 @@ async def compare(
     )
 
 
-@router.get("/findings/{finding_id}", response_model=FindingDetail)
-async def get_finding(finding_id: FindingId, deps: Deps) -> FindingDetail:
+def _plan(ecosystem: str, occurrence: dict[str, Any]) -> Plan:
+    """FR-RW-03 to FR-RW-05 for one occurrence, from all findings of its package version."""
+    return make_plan(
+        PlanInput(
+            ecosystem=Ecosystem(ecosystem),
+            name=occurrence["package_name"],
+            installed=occurrence["version"],
+            lockfile=occurrence["lockfile"],
+            direct=occurrence["direct"],
+            path=tuple(occurrence["path"]),
+            findings=tuple(
+                PlanFinding(p["display_id"], p["fixed_version"])
+                for p in occurrence["package_findings"]
+            ),
+        )
+    )
+
+
+async def _finding_with_plans(
+    finding_id: int, deps: Container
+) -> tuple[dict[str, Any], list[Plan]]:
     detail = await deps.read.finding_detail(finding_id)
     if detail is None:
         raise NOT_FOUND
+    plans = [_plan(detail["ecosystem"], o) for o in detail["occurrences"]]
+    for occurrence, plan in zip(detail["occurrences"], plans, strict=True):
+        occurrence["plan"] = plan.as_json()
+    return detail, plans
+
+
+@router.get("/findings/{finding_id}", response_model=FindingDetail)
+async def get_finding(finding_id: FindingId, deps: Deps) -> FindingDetail:
+    detail, _ = await _finding_with_plans(finding_id, deps)
     detail["due_days"] = DUE_DAYS.get(detail["priority"])
     detail["links"] = [
         {"id": i, "url": f"https://osv.dev/vulnerability/{i}"} for i in detail["advisory"]["ids"]
     ]
     return FindingDetail.model_validate(detail)
+
+
+@router.get("/findings/{finding_id}/drafts", response_model=DraftsOut)
+async def get_drafts(finding_id: FindingId, deps: Deps) -> DraftsOut:
+    """FR-RW-06 for the most urgent occurrence (the first one)."""
+    detail, plans = await _finding_with_plans(finding_id, deps)
+    if not plans:
+        raise NOT_FOUND
+    occurrence, plan = detail["occurrences"][0], plans[0]
+    item = DraftInput(
+        display_id=detail["advisory"]["display_id"],
+        ids=tuple(detail["advisory"]["ids"]),
+        summary=detail["summary"],
+        priority=occurrence["priority"],
+        reasons=tuple(occurrence["reasons"]),
+        plan=plan,
+    )
+    pull_request = pull_request_draft(item)
+    return DraftsOut.model_validate(
+        {
+            "lockfile": plan.lockfile,
+            "issue": issue_draft(item).as_json(),
+            "pull_request": pull_request.as_json() if pull_request else None,
+        }
+    )
 
 
 @router.get("/health", response_model=Health, tags=["operations"])

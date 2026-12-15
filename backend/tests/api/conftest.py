@@ -52,16 +52,20 @@ def folder(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-async def api(engine: AsyncEngine, folder: Path, clock: FixedClock) -> AsyncIterator[Api]:
+async def api(
+    engine: AsyncEngine, app_engine: AsyncEngine, folder: Path, clock: FixedClock
+) -> AsyncIterator[Api]:
+    """The app runs as ``gitv_app``; ``engine`` (owner) only cleans up afterwards."""
+    del engine  # requested for its cleanup only
     settings = Settings(environment="development", worker_enabled=False, scans_per_hour_per_ip=5)
     host = FolderRepositoryHost(folder)
-    store = PostgresStore(engine)
+    store = PostgresStore(app_engine)
     container = Container(
         settings=settings,
         host=host,
         store=store,
-        read=PostgresReadModel(engine),
-        limiter=PostgresRateLimiter(engine),
+        read=PostgresReadModel(app_engine),
+        limiter=PostgresRateLimiter(app_engine),
         clock=clock,
     )
     osv = RecordedAdvisorySource(FIXTURES / "osv")

@@ -8,6 +8,8 @@ export type FindingDetail = Schemas['FindingDetail']
 export type Comparison = Schemas['ComparisonOut']
 export type RepositoryOverview = Schemas['RepositoryOverview']
 export type Reason = Schemas['Reason']
+export type Plan = Schemas['PlanOut']
+export type Drafts = Schemas['DraftsOut']
 
 export interface Problem {
   status: number
@@ -54,6 +56,7 @@ export const api = {
   findings: (id: string, query: URLSearchParams) =>
     request<FindingPage>(`/scans/${encodeURIComponent(id)}/findings?${query.toString()}`),
   finding: (id: string) => request<FindingDetail>(`/findings/${encodeURIComponent(id)}`),
+  drafts: (id: string) => request<Drafts>(`/findings/${encodeURIComponent(id)}/drafts`),
   repository: (owner: string, name: string) =>
     request<RepositoryOverview>(`/repositories/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`),
   compare: (owner: string, name: string, base: string, head: string) =>

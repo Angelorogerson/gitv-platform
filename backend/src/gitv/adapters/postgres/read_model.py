@@ -308,6 +308,24 @@ class PostgresReadModel:
                 .mappings()
                 .all()
             )
+            # All findings of the same package versions in this scan: the input of the plan
+            # (FR-RW-03 needs every finding of the package, not only this one).
+            component_ids = [r["component_id"] for r in rows]
+            package_rows = (
+                await conn.execute(
+                    select(
+                        occurrences.c.component_id,
+                        findings.c.group_key,
+                        occurrences.c.fixed_version,
+                    )
+                    .join(findings, findings.c.id == occurrences.c.finding_id)
+                    .where(
+                        occurrences.c.scan_id == f["last_seen_scan"],
+                        occurrences.c.component_id.in_(component_ids),
+                    )
+                    .order_by(occurrences.c.priority, findings.c.group_key)
+                )
+            ).all()
             history = (
                 (
                     await conn.execute(
@@ -351,6 +369,12 @@ class PostgresReadModel:
                     "fix_available": r["fix_available"],
                     "priority": r["priority"],
                     "reasons": list(r["reasons"]),
+                    "package_name": r["name"],
+                    "package_findings": [
+                        {"display_id": p.group_key, "fixed_version": p.fixed_version}
+                        for p in package_rows
+                        if p.component_id == r["component_id"]
+                    ],
                 }
                 for r in rows
             ],
@@ -367,6 +391,16 @@ class PostgresReadModel:
                 for h in history
             ],
         }
+
+    async def audit_trail(self) -> list[dict[str, Any]]:
+        """The whole audit trail in chain order, for the chain check (SEC-09)."""
+        async with self._engine.connect() as conn:
+            rows = (
+                (await conn.execute(select(audit_events).order_by(audit_events.c.id)))
+                .mappings()
+                .all()
+            )
+        return [dict(r) for r in rows]
 
     async def ready(self) -> bool:
         async with self._engine.connect() as conn:

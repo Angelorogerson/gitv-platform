@@ -52,7 +52,12 @@ def create_app(
             app.state.container = None
             yield
             return
-        engine = create_engine(settings.database_url)
+        engine = create_engine(settings.database_url, settings.database_role)
+        if production and settings.database_role is None:
+            logging.getLogger(__name__).warning(
+                "GITV_DATABASE_ROLE is not set: the app runs as the database owner and could "
+                "change the audit trail; set it to gitv_app (migration 0003)"
+            )
         token = settings.github_token.get_secret_value() if settings.github_token else None
         if production and token is None:
             logging.getLogger(__name__).warning(

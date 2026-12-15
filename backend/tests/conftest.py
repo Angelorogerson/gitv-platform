@@ -61,6 +61,20 @@ def _upgrade(config: Config, url: str) -> None:
         get_settings.cache_clear()
 
 
+APP_ROLE = "gitv_app"  # migration 0003
+
+
+@pytest.fixture
+async def app_engine(database_url: str) -> AsyncIterator[AsyncEngine]:
+    """Engine as the running app uses it: restricted role (SEC-09).
+
+    Cleanup stays with ``engine`` (owner rights).
+    """
+    engine = create_engine(database_url, APP_ROLE)
+    yield engine
+    await engine.dispose()
+
+
 @pytest.fixture
 async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
     engine = create_engine(database_url)

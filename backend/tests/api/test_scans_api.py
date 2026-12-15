@@ -4,6 +4,8 @@ import json
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.api.conftest import NPM_URL, Api
 from tests.conftest import FixedClock
@@ -132,6 +134,22 @@ async def test_report_json_and_markdown(api: Api) -> None:
     markdown = await api.client.get(f"/api/v1/scans/{scan['id']}/report", params={"format": "md"})
     assert markdown.headers["content-type"].startswith("text/markdown")
     assert "| P1 | CVE-2021-23337 | lodash | 4.17.20 |" in markdown.text
+    assert report["audit_chain"]["intact"] and report["audit_chain"]["events"] > 0
+    assert "Audit trail: hash chain intact" in markdown.text
+
+
+async def test_sec_09_report_shows_a_broken_chain(api: Api, engine: AsyncEngine) -> None:
+    """Someone with owner rights bypasses the trigger and edits history: the report says so."""
+    scan = await api.scan()
+    async with engine.begin() as conn:
+        await conn.execute(text("SET LOCAL session_replication_role = replica"))
+        target = await conn.scalar(text("SELECT max(id) FROM audit_events"))
+        await conn.execute(
+            text("UPDATE audit_events SET reason = 'edited' WHERE id = :id"), {"id": target}
+        )
+    report = (await api.client.get(f"/api/v1/scans/{scan['id']}/report")).json()
+    assert report["audit_chain"]["intact"] is False
+    assert report["audit_chain"]["first_break_id"] == target
 
 
 async def test_report_of_running_scan_is_409(api: Api) -> None:
@@ -202,6 +220,30 @@ async def test_finding_detail(api: Api) -> None:
     assert detail["occurrences"][0]["path"]
     assert detail["history"][0]["type"] == "finding_detected"
     assert (await api.client.get("/api/v1/findings/999999")).status_code == 404
+
+
+async def test_finding_plan_and_drafts(api: Api) -> None:
+    """AP-5.2 and AP-5.3 over the API: every occurrence has a plan, drafts for every finding."""
+    scan = await api.scan()
+    items = (
+        await api.client.get(f"/api/v1/scans/{scan['id']}/findings", params={"limit": 100})
+    ).json()["items"]
+    measures = set()
+    for item in items:
+        detail = (await api.client.get(f"/api/v1/findings/{item['id']}")).json()
+        plan = detail["occurrences"][0]["plan"]
+        measures.add(plan["measure"])
+        assert plan["package"] == detail["package_name"]
+        display_id = detail["advisory"]["display_id"]
+        assert display_id in plan["resolved"] + plan["unresolved"]
+        if detail["occurrences"][0]["fixed_version"]:
+            assert display_id in plan["resolved"] and plan["candidate"]
+        drafts = (await api.client.get(f"/api/v1/findings/{item['id']}/drafts")).json()
+        assert display_id in drafts["issue"]["title"]
+        assert f"`{display_id}`" in drafts["issue"]["body"]
+        assert (drafts["pull_request"] is None) == (plan["candidate"] is None)
+    assert "update_direct" in measures and "update_parent" in measures
+    assert (await api.client.get("/api/v1/findings/999999/drafts")).status_code == 404
 
 
 async def test_no_supported_manifests_scan(api: Api) -> None:

@@ -196,6 +196,53 @@
         "title": "ComponentPage",
         "type": "object"
       },
+      "DraftOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "DraftOut",
+        "type": "object"
+      },
+      "DraftsOut": {
+        "description": "Issue and pull request text from fixed templates (FR-RW-06).",
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/DraftOut"
+          },
+          "lockfile": {
+            "title": "Lockfile",
+            "type": "string"
+          },
+          "pull_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lockfile",
+          "issue",
+          "pull_request"
+        ],
+        "title": "DraftsOut",
+        "type": "object"
+      },
       "FindingDetail": {
         "properties": {
           "advisory": {
@@ -613,6 +660,9 @@
             "title": "Path",
             "type": "array"
           },
+          "plan": {
+            "$ref": "#/components/schemas/PlanOut"
+          },
           "priority": {
             "title": "Priority",
             "type": "integer"
@@ -652,7 +702,8 @@
           "fixed_version",
           "fix_available",
           "priority",
-          "reasons"
+          "reasons",
+          "plan"
         ],
         "title": "OccurrenceOut",
         "type": "object"
@@ -717,6 +768,111 @@
           "new_versions"
         ],
         "title": "PackageChangeOut",
+        "type": "object"
+      },
+      "PlanOut": {
+        "description": "Remediation plan for one package version in one lockfile (FR-RW-05).",
+        "properties": {
+          "candidate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate"
+          },
+          "command": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Command"
+          },
+          "ecosystem": {
+            "title": "Ecosystem",
+            "type": "string"
+          },
+          "installed": {
+            "title": "Installed",
+            "type": "string"
+          },
+          "lockfile": {
+            "title": "Lockfile",
+            "type": "string"
+          },
+          "major_update": {
+            "title": "Major Update",
+            "type": "boolean"
+          },
+          "measure": {
+            "enum": [
+              "update_direct",
+              "update_parent",
+              "no_fix_monitor",
+              "manual"
+            ],
+            "title": "Measure",
+            "type": "string"
+          },
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "resolved": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resolved",
+            "type": "array"
+          },
+          "unresolved": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unresolved",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ecosystem",
+          "package",
+          "installed",
+          "lockfile",
+          "candidate",
+          "major_update",
+          "measure",
+          "parent",
+          "resolved",
+          "unresolved",
+          "path",
+          "command"
+        ],
+        "title": "PlanOut",
         "type": "object"
       },
       "Reason": {
@@ -1188,6 +1344,48 @@
           }
         },
         "summary": "Get Finding"
+      }
+    },
+    "/api/v1/findings/{finding_id}/drafts": {
+      "get": {
+        "description": "FR-RW-06 for the most urgent occurrence (the first one).",
+        "operationId": "get_drafts_api_v1_findings__finding_id__drafts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Finding Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Drafts"
       }
     },
     "/api/v1/health": {

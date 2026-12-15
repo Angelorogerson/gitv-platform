@@ -166,6 +166,13 @@ const STATES: Record<string, string> = {
   false_positive: 'False positive',
 }
 
+export const MEASURES: Record<string, string> = {
+  update_direct: 'Update the direct dependency',
+  update_parent: 'Update the package that pulls it in',
+  no_fix_monitor: 'No fix yet: monitor the advisory',
+  manual: 'Manual measure',
+}
+
 export function stateLabel(state: string): string {
   return STATES[state] ?? state
 }

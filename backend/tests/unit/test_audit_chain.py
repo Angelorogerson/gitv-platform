@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from gitv.domain.audit.chain import event_hash, first_break
+from gitv.domain.audit.chain import chain_status, event_hash, first_break
 
 
 def chain(count: int) -> list[dict[str, Any]]:
@@ -47,3 +47,13 @@ def test_fr_ra_03_removed_event_is_detected() -> None:
 def test_fr_ra_03_hash_depends_on_previous() -> None:
     event = chain(1)[0]
     assert event_hash(event, None) != event_hash(event, "0" * 64)
+
+
+def test_sec_09_chain_status_names_the_first_broken_event() -> None:
+    events = chain(3)
+    for number, event in enumerate(events, start=10):
+        event["id"] = number
+    assert chain_status(events) == {"intact": True, "events": 3, "first_break_id": None}
+    events[1]["reason"] = "edited later"
+    assert chain_status(events) == {"intact": False, "events": 3, "first_break_id": 11}
+    assert chain_status([]) == {"intact": True, "events": 0, "first_break_id": None}

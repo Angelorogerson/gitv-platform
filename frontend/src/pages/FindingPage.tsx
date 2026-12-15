@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
-import { api, errorKind, errorMessage } from '../api/client'
-import { Breadcrumbs, DependencyPath, Icon, Loading, Notice, PriorityBadge } from '../components/ui'
+import { api, errorKind, errorMessage, type Plan } from '../api/client'
+import { Breadcrumbs, CopyBlock, DependencyPath, Icon, Loading, Notice, PriorityBadge } from '../components/ui'
 import { usePageTitle } from '../components/usePageTitle'
-import { eventLabel, formatDateTime, reasonRows, stateLabel } from '../format'
+import { eventLabel, formatDateTime, MEASURES, reasonRows, stateLabel } from '../format'
 
 export function FindingPage() {
   const { findingId = '' } = useParams()
@@ -46,20 +46,8 @@ export function FindingPage() {
       <div className="finding-grid">
         <section className="fix" aria-labelledby="fix-title">
           <h2 id="fix-title">Fix</h2>
-          <dl className="facts">
-            <dt>Update to</dt>
-            <dd>
-              {first?.fixed_version ? (
-                <>
-                  <span className="mono">{f.package_name}</span> <span className="mono">{first.fixed_version}</span>
-                </>
-              ) : (
-                'No fixed version is known yet.'
-              )}
-            </dd>
-            <dt>Fix within</dt>
-            <dd>{f.due_days ? `${f.due_days} days` : 'No deadline (P4)'}</dd>
-          </dl>
+          {first && <PlanFacts plan={first.plan} displayId={f.advisory.display_id} dueDays={f.due_days} />}
+          {first?.plan.command && <CopyBlock label="Command" text={first.plan.command} />}
           <p className="hint">
             “Fixed in” is the smallest version above yours that the advisory marks as no longer affected. GitV marks a
             finding as fixed only after a new scan no longer contains it.
@@ -140,6 +128,8 @@ export function FindingPage() {
         </table>
       </section>
 
+      <Drafts findingId={findingId} />
+
       <section aria-labelledby="ids-title">
         <h2 id="ids-title">Identifiers</h2>
         <ul className="ids">
@@ -188,5 +178,89 @@ export function FindingPage() {
         )}
       </section>
     </article>
+  )
+}
+
+/** The plan of the most urgent occurrence (FR-RW-05). */
+function PlanFacts({ plan, displayId, dueDays }: { plan: Plan; displayId: string; dueDays: number | null }) {
+  const others = plan.resolved.filter((id) => id !== displayId)
+  const open = plan.unresolved.filter((id) => id !== displayId)
+  return (
+    <dl className="facts">
+      <dt>Measure</dt>
+      <dd>{MEASURES[plan.measure] ?? plan.measure}</dd>
+      <dt>Update to</dt>
+      <dd>
+        {plan.candidate ? (
+          <>
+            <span className="mono" translate="no">
+              {plan.package} {plan.candidate}
+            </span>
+            {plan.major_update && <span className="tag tag-warn">major update</span>}
+          </>
+        ) : (
+          'No fixed version is known yet.'
+        )}
+      </dd>
+      {plan.parent && (
+        <>
+          <dt>Through</dt>
+          <dd>
+            <span className="mono" translate="no">
+              {plan.parent}
+            </span>
+            , the package that pulls <span className="mono">{plan.package}</span> in
+          </dd>
+        </>
+      )}
+      {others.length > 0 && (
+        <>
+          <dt>Also fixes</dt>
+          <dd className="mono" translate="no">
+            {others.join(', ')}
+          </dd>
+        </>
+      )}
+      {open.length > 0 && (
+        <>
+          <dt>Not fixed by this</dt>
+          <dd className="mono" translate="no">
+            {open.join(', ')}
+          </dd>
+        </>
+      )}
+      <dt>Fix within</dt>
+      <dd>{dueDays ? `${dueDays} days` : 'No deadline (P4)'}</dd>
+    </dl>
+  )
+}
+
+/** Issue and pull request text from fixed templates (FR-RW-06), ready to copy. */
+function Drafts({ findingId }: { findingId: string }) {
+  const drafts = useQuery({ queryKey: ['drafts', findingId], queryFn: () => api.drafts(findingId) })
+  return (
+    <section aria-labelledby="drafts-title" className="stack-tight">
+      <h2 id="drafts-title">Drafts</h2>
+      <p className="muted">
+        Text for an issue and a pull request in your repository. Package names and advisory text are set as code, so
+        GitHub shows them without links or mentions.
+      </p>
+      {drafts.isPending && <Loading label="Loading drafts…" />}
+      {drafts.isError && (
+        <Notice kind={errorKind(drafts.error)} title="The drafts could not be loaded">
+          <p>{errorMessage(drafts.error)}</p>
+        </Notice>
+      )}
+      {drafts.data && (
+        <div className="drafts">
+          <CopyBlock label="Issue" title={drafts.data.issue.title} text={drafts.data.issue.body} />
+          {drafts.data.pull_request ? (
+            <CopyBlock label="Pull request" title={drafts.data.pull_request.title} text={drafts.data.pull_request.body} />
+          ) : (
+            <p className="muted">No pull request draft: there is no fixed version yet.</p>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
