@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router'
 import { makeQueryClient, routes } from './routes'
 
 const SCAN = {
@@ -496,5 +496,25 @@ describe('repository page', () => {
     renderAt('/nowhere')
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Scan a repository' })).toHaveLength(2)
+  })
+
+  it('shows an error page without details when a page fails to render', () => {
+    const Broken = () => {
+      throw new Error('secret internal detail')
+    }
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const layout = routes[0]
+    const broken: RouteObject[] = [
+      { element: layout.element, errorElement: layout.errorElement, children: [{ path: '/', element: <Broken /> }] },
+    ]
+    const router = createMemoryRouter(broken, { initialEntries: ['/'] })
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Something went wrong' })).toBeInTheDocument()
+    expect(screen.queryByText(/secret internal detail/)).not.toBeInTheDocument()
+    spy.mockRestore()
   })
 })

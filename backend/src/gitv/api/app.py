@@ -27,7 +27,7 @@ from gitv.adapters.postgres.read_model import PostgresRateLimiter, PostgresReadM
 from gitv.adapters.postgres.remediations import PostgresRemediations
 from gitv.adapters.postgres.states import PostgresFindingStates
 from gitv.adapters.postgres.store import PostgresStore
-from gitv.api import auth, problems, remediation_routes, state_routes
+from gitv.api import auth, logs, problems, remediation_routes, state_routes
 from gitv.api.container import Container
 from gitv.api.routes import router
 from gitv.api.security import SecurityHeaders
@@ -123,8 +123,10 @@ def create_app(
         docs_url=None if production else "/api/v1/docs",
         redoc_url=None,
     )
+    logs.configure(production)
     problems.install(app)
     app.add_middleware(SecurityHeaders, production=production)
+    app.add_middleware(logs.RequestLog, trusted_proxy_hops=settings.trusted_proxy_hops)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.include_router(router)
     app.include_router(auth.router)

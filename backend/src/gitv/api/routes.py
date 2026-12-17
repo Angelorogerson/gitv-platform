@@ -79,7 +79,11 @@ async def _enforce_limits(request: Request, deps: Container) -> None:
             headers={"Retry-After": str(retry)},
         )  # fmt: skip
     if await deps.limiter.hit("global", day) > deps.settings.scans_per_day:
-        raise ProblemError(429, "daily_limit_exceeded", "Daily scan limit of GitV reached")
+        retry = int((day + timedelta(days=1) - now).total_seconds()) + 1
+        raise ProblemError(
+            429, "daily_limit_exceeded", "Daily scan limit of GitV reached",
+            headers={"Retry-After": str(retry)},
+        )  # fmt: skip
 
 
 @router.post(

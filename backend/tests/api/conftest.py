@@ -39,6 +39,7 @@ class Api:
         writer: FakeRemediationHost,
     ) -> None:
         self.client, self.worker, self.folder, self.writer = client, worker, folder, writer
+        self.settings = Settings()
 
     async def scan(self, url: str = NPM_URL) -> dict[str, object]:
         response = await self.client.post("/api/v1/scans", json={"url": url})
@@ -112,4 +113,6 @@ async def api(
         app.router.lifespan_context(app),
         httpx.AsyncClient(transport=transport, base_url="https://test") as client,
     ):
-        yield Api(client, worker, folder, writer)
+        result = Api(client, worker, folder, writer)
+        result.settings = settings
+        yield result
