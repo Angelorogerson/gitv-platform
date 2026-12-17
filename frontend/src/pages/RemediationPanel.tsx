@@ -105,6 +105,14 @@ export function RemediationPanel({ finding, owner, name }: { finding: FindingDet
     <section aria-labelledby={`${ids}-title`} className="stack-tight remediation">
       <h2 id={`${ids}-title`}>Automatic update</h2>
       {remediation && <Progress remediation={remediation} owner={owner} name={name} />}
+      {remediation && (
+        <div className="result-links">
+          <a href={`/api/v1/remediations/${remediation.id}/report?format=md`}>
+            Remediation report (Markdown)
+          </a>
+          <a href={`/api/v1/remediations/${remediation.id}/report`}>JSON</a>
+        </div>
+      )}
 
       {active && session.me && (
         <div className="remediation-actions">

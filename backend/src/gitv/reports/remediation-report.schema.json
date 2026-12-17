@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gitv-platform.onrender.com/api/v1/schemas/remediation-report.json",
+  "title": "GitV remediation report",
+  "description": "FR-RA-05, FR-RA-06. Keys are sorted, times are UTC.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report",
+    "schema_version",
+    "gitv_version",
+    "audit_chain",
+    "finding",
+    "plan",
+    "pull_request",
+    "validation",
+    "checks",
+    "before_after",
+    "result",
+    "history"
+  ],
+  "properties": {
+    "report": {
+      "const": "remediation"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "gitv_version": {
+      "type": "string"
+    },
+    "audit_chain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intact",
+        "events",
+        "first_break_id"
+      ],
+      "properties": {
+        "intact": {
+          "type": "boolean"
+        },
+        "events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_break_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "repository",
+        "ecosystem",
+        "package",
+        "advisory",
+        "severity",
+        "priority",
+        "state"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "package": {
+          "type": "string"
+        },
+        "advisory": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        },
+        "priority": {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ]
+        },
+        "state": {
+          "type": "string"
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "installed_version",
+        "target_version",
+        "major_update",
+        "lockfile",
+        "base_branch"
+      ],
+      "properties": {
+        "action": {
+          "enum": [
+            "update_direct",
+            "update_parent",
+            "no_fix_monitor",
+            "manual"
+          ]
+        },
+        "installed_version": {
+          "type": "string"
+        },
+        "target_version": {
+          "type": "string"
+        },
+        "major_update": {
+          "type": "boolean"
+        },
+        "lockfile": {
+          "type": "string"
+        },
+        "base_branch": {
+          "type": "string"
+        }
+      }
+    },
+    "pull_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "branch",
+        "number",
+        "url",
+        "head_sha",
+        "workflow_run_url"
+      ],
+      "properties": {
+        "branch": {
+          "type": "string",
+          "pattern": "^gitv/fix-"
+        },
+        "number": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head_sha": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "workflow_run_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "validation": {
+      "enum": [
+        "pending",
+        "passed",
+        "failed",
+        "no_checks",
+        null
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status",
+          "conclusion",
+          "url"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "conclusion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "before_after": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before_scan_id",
+        "branch_scan_id",
+        "after_scan_id",
+        "compare"
+      ],
+      "properties": {
+        "before_scan_id": {
+          "type": "integer"
+        },
+        "branch_scan_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "after_scan_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "compare": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "failure_code",
+        "failure_detail",
+        "failure_url",
+        "started_at",
+        "finished_at"
+      ],
+      "properties": {
+        "step": {
+          "enum": [
+            "dispatched",
+            "branch_pushed",
+            "pull_request_open",
+            "verified_on_branch",
+            "merged",
+            "fixed",
+            "failed",
+            "closed"
+          ]
+        },
+        "failure_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failure_detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "failure_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        "finished_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "actor",
+          "type",
+          "old_value",
+          "new_value",
+          "reason",
+          "refs"
+        ],
+        "properties": {
+          "at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "old_value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "new_value": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refs": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

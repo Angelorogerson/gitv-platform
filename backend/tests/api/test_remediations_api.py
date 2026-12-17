@@ -10,6 +10,7 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
+import jsonschema_rs
 
 from gitv.domain.remediation.verification import CheckResult
 from gitv.ports.remediation_host import WorkflowInputs
@@ -137,6 +138,19 @@ async def test_full_cycle_from_plan_to_fixed(api: Api, clock: FixedClock) -> Non
 
     latest = (await api.client.get(f"/api/v1/findings/{finding_id}/remediation")).json()
     assert latest["id"] == remediation["id"]
+    # FR-RA-05, FR-RA-06: remediation report, schema-valid and byte-stable
+    url = f"/api/v1/remediations/{remediation['id']}/report"
+    first_bytes = (await api.client.get(url)).content
+    assert first_bytes == (await api.client.get(url)).content
+    report = json.loads(first_bytes)
+    schema = (await api.client.get("/api/v1/schemas/remediation-report.json")).json()
+    jsonschema_rs.validate(schema, report)
+    assert report["result"]["step"] == "fixed" and report["finding"]["state"] == "fixed"
+    assert report["pull_request"]["number"] == 101 and report["validation"] == "passed"
+    assert report["before_after"]["compare"].startswith("/repositories/demo/npm?base=")
+    assert report["audit_chain"]["intact"]
+    markdown = (await api.client.get(url, params={"format": "md"})).text
+    assert "- Result: fixed" in markdown and "| test | completed | success |" in markdown
 
 
 async def test_fr_cv_04_failing_check_goes_back_to_planned(api: Api, clock: FixedClock) -> None:
@@ -306,3 +320,8 @@ async def test_start_needs_session_and_csrf(api: Api) -> None:
     await api.sign_in()
     no_csrf = await api.client.post(f"/api/v1/findings/{finding_id}/remediations", json={})
     assert no_csrf.status_code == 403
+
+
+async def test_remediation_report_of_unknown_attempt_is_404(api: Api) -> None:
+    response = await api.client.get("/api/v1/remediations/999/report")
+    assert response.status_code == 404

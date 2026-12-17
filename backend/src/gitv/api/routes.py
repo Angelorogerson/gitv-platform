@@ -1,11 +1,10 @@
 """Stage-A endpoints (11 section 2, AP-4.1)."""
 
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
-from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import Field
 
 from gitv import __version__
@@ -41,7 +40,14 @@ from gitv.ports.repository_host import (
     RepositoryNotFoundError,
 )
 from gitv.services.collect import resolve_head
-from gitv.services.report_service import scan_report, scan_report_markdown
+from gitv.services.report_service import (
+    canonical_json,
+    scan_report,
+    scan_report_markdown,
+    schema_text,
+)
+
+MARKDOWN = "text/markdown; charset=utf-8"
 
 router = APIRouter(prefix="/api/v1")
 Deps = Annotated[Container, Depends(get_container)]
@@ -184,9 +190,25 @@ async def get_report(
         raise ProblemError(409, "scan_not_finished", "The scan is still running")
     findings, _ = await deps.read.scan_findings(scan_id, limit=10_000)
     report = scan_report(summary, findings, chain_status(await deps.read.audit_trail()))
+    return report_response(report, scan_report_markdown, format)
+
+
+def report_response(
+    report: dict[str, Any], markdown: Callable[[dict[str, Any]], str], format: str
+) -> Response:
+    """FR-RA-06: byte-stable JSON or Markdown, both UTF-8."""
     if format == "md":
-        return PlainTextResponse(scan_report_markdown(report), media_type="text/markdown")
-    return JSONResponse(jsonable_encoder(report))
+        return Response(markdown(report).encode("utf-8"), media_type=MARKDOWN)
+    return Response(canonical_json(report), media_type="application/json")
+
+
+@router.get(
+    "/schemas/{name}.json",
+    responses={200: {"content": {"application/schema+json": {}}}, 404: {}},
+)
+async def get_schema(name: Literal["scan-report", "remediation-report"]) -> Response:
+    """Published JSON schema of a report (FR-RA-06)."""
+    return Response(schema_text(name).encode("utf-8"), media_type="application/schema+json")
 
 
 @router.get("/repositories/{owner}/{repo}", response_model=RepositoryOverview)

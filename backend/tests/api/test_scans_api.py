@@ -3,6 +3,7 @@
 import json
 from datetime import timedelta
 
+import jsonschema_rs
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -136,6 +137,24 @@ async def test_report_json_and_markdown(api: Api) -> None:
     assert "| P1 | CVE-2021-23337 | lodash | 4.17.20 |" in markdown.text
     assert report["audit_chain"]["intact"] and report["audit_chain"]["events"] > 0
     assert "Audit trail: hash chain intact" in markdown.text
+
+
+async def test_fr_ra_06_report_is_byte_stable_and_matches_its_schema(api: Api) -> None:
+    scan = await api.scan()
+    url = f"/api/v1/scans/{scan['id']}/report"
+    first = await api.client.get(url)
+    assert first.content == (await api.client.get(url)).content
+    assert first.headers["content-type"] == "application/json"
+    schema = await api.client.get("/api/v1/schemas/scan-report.json")
+    assert schema.headers["content-type"] == "application/schema+json"
+    jsonschema_rs.validate(schema.json(), first.json())
+    assert first.json()["finished_at"].endswith("Z")
+    md = await api.client.get(url, params={"format": "md"})
+    assert md.content == (await api.client.get(url, params={"format": "md"})).content
+
+
+async def test_unknown_schema_is_404(api: Api) -> None:
+    assert (await api.client.get("/api/v1/schemas/other.json")).status_code in (404, 422)
 
 
 async def test_sec_09_report_shows_a_broken_chain(api: Api, engine: AsyncEngine) -> None:

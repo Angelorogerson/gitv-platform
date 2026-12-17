@@ -4,19 +4,22 @@
 - ``GET /findings/{id}/remediation`` returns the latest attempt of a finding, or null.
 - ``GET /remediations/{id}`` returns one attempt.
 - ``POST /remediations/{id}/refresh`` reads GitHub again (at most every 30 seconds).
+- ``GET /remediations/{id}/report`` is the remediation report (FR-RA-05), JSON or Markdown.
 """
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Response
 from pydantic import BaseModel
 
+from gitv import __version__
 from gitv.adapters.postgres.remediations import RemediationRecord
 from gitv.api.auth import WritingSession
 from gitv.api.container import Container, get_container
 from gitv.api.problems import ProblemError
-from gitv.api.routes import NOT_FOUND, draft_input, finding_with_plans
+from gitv.api.routes import NOT_FOUND, draft_input, finding_with_plans, report_response
+from gitv.domain.audit.chain import chain_status
 from gitv.domain.remediation.drafts import pull_request_draft
 from gitv.domain.remediation.verification import REFRESH_INTERVAL
 from gitv.services.remediation_service import (
@@ -24,6 +27,7 @@ from gitv.services.remediation_service import (
     RemediationService,
     StartRequest,
 )
+from gitv.services.report_service import remediation_report, remediation_report_markdown
 from gitv.services.state_service import FindingStateService, SignedInUser
 
 router = APIRouter(prefix="/api/v1", tags=["remediation"])
@@ -182,6 +186,27 @@ async def get_remediation(remediation_id: RemediationId, deps: Deps) -> Remediat
     if record is None:
         raise NOT_FOUND
     return _out(record)
+
+
+@router.get(
+    "/remediations/{remediation_id}/report",
+    responses={200: {"content": {"application/json": {}, "text/markdown": {}}}, 404: {}},
+)
+async def get_remediation_report(
+    remediation_id: RemediationId, deps: Deps, format: Literal["json", "md"] = "json"
+) -> Response:
+    """FR-RA-05: finding, plan, history, pull request, checks, before and after, chain check."""
+    if deps.remediations is None:
+        raise NOT_FOUND
+    record = await deps.remediations.get(remediation_id)
+    if record is None:
+        raise NOT_FOUND
+    finding = await deps.read.finding_detail(record.finding_id)
+    if finding is None:
+        raise NOT_FOUND
+    chain = chain_status(await deps.read.audit_trail())
+    report = remediation_report(record, finding, chain, __version__)
+    return report_response(report, remediation_report_markdown, format)
 
 
 @router.post(
