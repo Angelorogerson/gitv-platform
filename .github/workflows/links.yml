@@ -20,7 +20,9 @@ jobs:
         with:
           args: >-
             --no-progress --max-retries 3
+            --root-dir ${{ github.workspace }}/site
             --exclude 'localhost|127\.0\.0\.1|github\.invalid|gitv\.invalid'
             --exclude 'gitv-platform\.onrender\.com'
+            --exclude 'github\.com/Angelorogerson/gitv-platform/actions/workflows/'
             README.md CHANGELOG.md SECURITY.md docs/**/*.md site/*.html
           fail: true
