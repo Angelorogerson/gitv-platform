@@ -4,9 +4,12 @@ from dataclasses import dataclass
 
 from fastapi import Request
 
+from gitv.adapters.postgres.accounts import PostgresAccounts
 from gitv.adapters.postgres.read_model import PostgresRateLimiter, PostgresReadModel
+from gitv.adapters.postgres.states import PostgresFindingStates
 from gitv.config import Settings
 from gitv.ports.clock import Clock
+from gitv.ports.identity import IdentityProvider, InstallationDirectory
 from gitv.ports.repository_host import RepositoryHost
 from gitv.ports.store import Store
 
@@ -19,6 +22,11 @@ class Container:
     read: PostgresReadModel
     limiter: PostgresRateLimiter
     clock: Clock
+    # Stage B (AP-5.5, AP-5.6). None means the feature is not configured.
+    accounts: PostgresAccounts | None = None
+    states: PostgresFindingStates | None = None
+    identity: IdentityProvider | None = None
+    installations: InstallationDirectory | None = None
 
 
 def get_container(request: Request) -> Container:

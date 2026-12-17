@@ -61,6 +61,8 @@ npx playwright install chromium && E2E_DATABASE_URL=postgresql://gitv:gitv@local
 
 - `GITV_GITHUB_TOKEN` (optional) erhöht das GitHub-Kontingent von 60 auf 5.000 Anfragen je Stunde.
 - `GITV_FAKE_REPOS_DIR` und `GITV_FAKE_OSV_DIR` ersetzen GitHub und OSV durch Ordner (nur Entwicklung, ADR-0009).
+- Anmeldung und Zustandswechsel (ADR-0011) brauchen die GitHub App: `GITV_GITHUB_APP_ID`, `GITV_GITHUB_APP_PRIVATE_KEY` (PEM, Zeilenumbrüche als `\n` erlaubt), `GITV_GITHUB_APP_CLIENT_ID`, `GITV_GITHUB_APP_CLIENT_SECRET` und `GITV_PUBLIC_URL` (zum Beispiel `https://gitv-platform.onrender.com`). Ohne sie bleibt GitV lesend.
+- `GITV_FAKE_LOGIN=alice` und `GITV_FAKE_INSTALLED_OWNERS=demo` ersetzen Anmeldung und Installation durch Attrappen (nur Entwicklung).
 - API-Beschreibung: `/api/v1/openapi.json`; außerhalb von Produktion auch `/api/v1/docs`.
 
 **Unterstützte Dateien und Grenzen**

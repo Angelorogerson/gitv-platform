@@ -7,9 +7,12 @@ import pytest
 import schemathesis
 from hypothesis import HealthCheck, settings
 
+from gitv.adapters.fakes.identity import FakeIdentity, FakeInstallations
 from gitv.adapters.fakes.repository_host import FolderRepositoryHost
+from gitv.adapters.postgres.accounts import PostgresAccounts
 from gitv.adapters.postgres.db import create_engine
 from gitv.adapters.postgres.read_model import PostgresRateLimiter, PostgresReadModel
+from gitv.adapters.postgres.states import PostgresFindingStates
 from gitv.adapters.postgres.store import PostgresStore
 from gitv.api.app import create_app
 from gitv.api.container import Container
@@ -37,6 +40,10 @@ def api_schema(
             read=PostgresReadModel(engine),
             limiter=PostgresRateLimiter(engine),
             clock=FixedClock(),
+            accounts=PostgresAccounts(engine),
+            states=PostgresFindingStates(engine),
+            identity=FakeIdentity("alice"),
+            installations=FakeInstallations({"demo"}),
         )
 
     app = create_app(settings_, container_factory=factory)

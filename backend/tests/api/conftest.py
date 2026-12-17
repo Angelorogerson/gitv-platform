@@ -10,8 +10,11 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from gitv.adapters.fakes.advisory_source import RecordedAdvisorySource
+from gitv.adapters.fakes.identity import FakeIdentity, FakeInstallations
 from gitv.adapters.fakes.repository_host import FolderRepositoryHost
+from gitv.adapters.postgres.accounts import PostgresAccounts
 from gitv.adapters.postgres.read_model import PostgresRateLimiter, PostgresReadModel
+from gitv.adapters.postgres.states import PostgresFindingStates
 from gitv.adapters.postgres.store import PostgresStore
 from gitv.api.app import create_app
 from gitv.api.container import Container
@@ -22,6 +25,7 @@ from tests.conftest import FixedClock
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 NPM_URL = "https://github.com/demo/npm"
+FAKE_LOGIN = "alice"
 
 
 class Api:
@@ -35,6 +39,23 @@ class Api:
         result = await self.client.get(f"/api/v1/scans/{response.json()['id']}")
         data: dict[str, object] = result.json()
         return data
+
+    async def sign_in(self) -> str:
+        """Full fake flow: login redirect, callback with state cookie; returns the CSRF token."""
+        start = await self.client.get("/api/v1/auth/login")
+        assert start.status_code == 302, start.text
+        back = await self.client.get(start.headers["location"])
+        assert back.status_code == 302, back.text
+        me = await self.client.get("/api/v1/me")
+        assert me.status_code == 200, me.text
+        token: str = me.json()["csrf_token"]
+        return token
+
+    async def first_finding_id(self) -> int:
+        scan = await self.scan()
+        page = await self.client.get(f"/api/v1/scans/{scan['id']}/findings")
+        finding_id: int = page.json()["items"][0]["id"]
+        return finding_id
 
 
 @pytest.fixture
@@ -67,6 +88,10 @@ async def api(
         read=PostgresReadModel(app_engine),
         limiter=PostgresRateLimiter(app_engine),
         clock=clock,
+        accounts=PostgresAccounts(app_engine),
+        states=PostgresFindingStates(app_engine),
+        identity=FakeIdentity(FAKE_LOGIN),
+        installations=FakeInstallations({"demo"}),
     )
     osv = RecordedAdvisorySource(FIXTURES / "osv")
     worker = ScanWorker(store, ScanService(host, osv, store, clock), clock)
@@ -74,6 +99,6 @@ async def api(
     transport = httpx.ASGITransport(app=app)
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(transport=transport, base_url="http://test") as client,
+        httpx.AsyncClient(transport=transport, base_url="https://test") as client,
     ):
         yield Api(client, worker, folder)
