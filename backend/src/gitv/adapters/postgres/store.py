@@ -14,6 +14,7 @@ from gitv.adapters.postgres.tables import (
     components,
     findings,
     occurrences,
+    remediations,
     repositories,
     risk_decisions,
     scans,
@@ -258,7 +259,18 @@ class PostgresStore:
                 finding_id = await self._save_finding(conn, scan, finding, component_ids)
                 seen[finding_id] = finding.severity.level
             if outcome == COMPLETED and scan.trigger != BRANCH_TRIGGER:
-                for finding_id, change in system_events(known, seen, previous, now.date()):
+                verifying = set(
+                    (
+                        await conn.execute(
+                            select(remediations.c.finding_id).where(
+                                remediations.c.repository_id == scan.repository_id,
+                                remediations.c.finished_at.is_(None),
+                            )
+                        )
+                    ).scalars()
+                )
+                changes = system_events(known, seen, previous, now.date(), verifying)
+                for finding_id, change in changes:
                     await self._apply_system_change(conn, scan, finding_id, change, now)
             await conn.execute(
                 update(scans)
