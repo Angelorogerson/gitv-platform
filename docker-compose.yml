@@ -1,5 +1,7 @@
 # Local stack. Database only: docker compose up -d db
 # Whole application like in production: docker compose --profile app up --build
+# Offline demo without any key (recorded repos and OSV answers, fake sign-in):
+#   docker compose --profile demo up --build   ->  http://localhost:8000
 services:
   db:
     image: postgres:17
@@ -24,6 +26,29 @@ services:
       GITV_DATABASE_URL: postgresql://gitv:gitv@db:5432/gitv
       GITV_ENVIRONMENT: development
       GITV_GITHUB_TOKEN: ${GITV_GITHUB_TOKEN:-}
+    ports:
+      - "${GITV_APP_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  demo:
+    profiles: ["demo"]
+    image: gitv:demo
+    build:
+      context: .
+      args:
+        VITE_EXAMPLE_REPOS: https://github.com/demo/npm,https://github.com/demo/python
+    environment:
+      GITV_DATABASE_URL: postgresql://gitv:gitv@db:5432/gitv
+      GITV_ENVIRONMENT: development
+      GITV_FAKE_REPOS_DIR: /repos
+      GITV_FAKE_OSV_DIR: /osv
+      GITV_FAKE_LOGIN: demo-user
+      GITV_FAKE_INSTALLED_OWNERS: demo
+    volumes:
+      - ./backend/tests/fixtures/e2e/repos:/repos:ro
+      - ./backend/tests/fixtures/osv:/osv:ro
     ports:
       - "${GITV_APP_PORT:-8000}:8000"
     depends_on:

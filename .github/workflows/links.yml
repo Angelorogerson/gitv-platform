@@ -1,0 +1,26 @@
+# Link check of README, docs and project page (AP-8.3). Weekly and on changes to Markdown.
+name: links
+
+on:
+  pull_request:
+    paths: ["**/*.md", "site/**"]
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lychee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress --max-retries 3
+            --exclude 'localhost|127\.0\.0\.1|github\.invalid|gitv\.invalid'
+            --exclude 'gitv-platform\.onrender\.com'
+            README.md CHANGELOG.md SECURITY.md docs/**/*.md site/*.html
+          fail: true
