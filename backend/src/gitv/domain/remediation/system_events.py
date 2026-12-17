@@ -11,7 +11,7 @@ of FR-RW-02 have no second implementation.
 - Any state except Fixed and not seen any more: Fixed, "not confirmed by CI" (AK-07.5).
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -50,12 +50,19 @@ def system_events(
     seen: Mapping[int, SeverityLevel],
     previous_scan: int | None,
     today: date,
+    verifying: Collection[int] = (),
 ) -> list[tuple[int, Transition]]:
-    """Transitions for findings known before the scan; ``seen`` maps finding id to severity."""
+    """Transitions for findings known before the scan; ``seen`` maps finding id to severity.
+
+    Findings in ``verifying`` have an unfinished remediation: GitV confirms their fix itself
+    with evidence (FR-CV-05), so "gone from the default branch" is not applied to them.
+    """
     ctx = Context(actor=Actor.SYSTEM, today=today)
     changes = []
     for finding in known:
         event = _event(finding, seen.get(finding.id), previous_scan, today)
+        if event is Event.GONE_FROM_DEFAULT_BRANCH and finding.id in verifying:
+            continue
         if event is not None:
             changes.append((finding.id, transition(finding.state, event, ctx)))
     return changes

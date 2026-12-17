@@ -76,3 +76,10 @@ def test_ak_08_4_raised_severity_reopens_accepted_risk() -> None:
 )
 def test_seen_findings_in_working_states_are_not_touched(state: State) -> None:
     assert _events(_known(state), Sev.CRITICAL) == []
+
+
+def test_finding_under_remediation_is_not_shortcut_to_fixed() -> None:
+    """FR-CV-05: GitV confirms these itself with evidence; no "not confirmed by CI"."""
+    known = _known(State.VALIDATION_RUNNING)
+    assert system_events([known], {}, 6, TODAY, verifying={known.id}) == []
+    assert system_events([known], {}, 6, TODAY)[0][1].new_state is State.FIXED
