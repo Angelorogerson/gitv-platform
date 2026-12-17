@@ -8,6 +8,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from gitv.adapters.fakes.repository_host import FolderRepositoryHost
@@ -143,3 +144,14 @@ async def test_starts_read_only_without_app_keys(
     assert hsts.startswith("max-age=31536000")
     remediation = await read_only.get("/api/v1/findings/1/remediation")
     assert remediation.status_code in (200, 404)
+
+
+async def test_op_14_old_rate_limit_counters_are_deleted(
+    api: Api, clock: FixedClock, engine: AsyncEngine
+) -> None:
+    await api.client.post("/api/v1/scans", json={"url": NPM_URL})
+    clock.current += timedelta(hours=49)
+    await api.client.post("/api/v1/scans", json={"url": NPM_URL})
+    async with engine.connect() as conn:
+        starts = (await conn.execute(text("SELECT window_start FROM rate_limits"))).scalars().all()
+    assert starts and min(starts) >= clock.current - timedelta(hours=48)

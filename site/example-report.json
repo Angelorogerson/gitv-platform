@@ -1,0 +1,248 @@
+{
+  "audit_chain": {
+    "events": 129,
+    "first_break_id": null,
+    "intact": true
+  },
+  "commit_sha": "79ef6ad3e04809b31a7a2455d0edd3054408c3f7",
+  "findings": [
+    {
+      "advisory": "CVE-2021-23337",
+      "cvss": 7.2,
+      "direct": true,
+      "fixed_version": "4.17.21",
+      "package": "lodash",
+      "priority": "P1",
+      "scope": "prod",
+      "severity": "high",
+      "version": "4.17.20"
+    },
+    {
+      "advisory": "CVE-2026-4800",
+      "cvss": 8.1,
+      "direct": true,
+      "fixed_version": "4.18.0",
+      "package": "lodash",
+      "priority": "P1",
+      "scope": "prod",
+      "severity": "high",
+      "version": "4.17.20"
+    },
+    {
+      "advisory": "CVE-2020-28500",
+      "cvss": 5.3,
+      "direct": true,
+      "fixed_version": "4.17.21",
+      "package": "lodash",
+      "priority": "P2",
+      "scope": "prod",
+      "severity": "medium",
+      "version": "4.17.20"
+    },
+    {
+      "advisory": "CVE-2021-44906",
+      "cvss": 9.8,
+      "direct": true,
+      "fixed_version": "1.2.6",
+      "package": "minimist",
+      "priority": "P2",
+      "scope": "dev",
+      "severity": "critical",
+      "version": "1.2.5"
+    },
+    {
+      "advisory": "CVE-2022-24999",
+      "cvss": 7.5,
+      "direct": false,
+      "fixed_version": "6.7.3",
+      "package": "qs",
+      "priority": "P2",
+      "scope": "prod",
+      "severity": "high",
+      "version": "6.7.0"
+    },
+    {
+      "advisory": "CVE-2024-29041",
+      "cvss": 6.1,
+      "direct": true,
+      "fixed_version": "4.19.2",
+      "package": "express",
+      "priority": "P2",
+      "scope": "prod",
+      "severity": "medium",
+      "version": "4.17.1"
+    },
+    {
+      "advisory": "CVE-2024-45296",
+      "cvss": 7.7,
+      "direct": false,
+      "fixed_version": "0.1.10",
+      "package": "path-to-regexp",
+      "priority": "P2",
+      "scope": "prod",
+      "severity": "high",
+      "version": "0.1.7"
+    },
+    {
+      "advisory": "CVE-2024-45590",
+      "cvss": 8.7,
+      "direct": false,
+      "fixed_version": "1.20.3",
+      "package": "body-parser",
+      "priority": "P2",
+      "scope": "prod",
+      "severity": "high",
+      "version": "1.19.0"
+    },
+    {
+      "advisory": "CVE-2024-52798",
+      "cvss": 7.7,
+      "direct": false,
+      "fixed_version": "0.1.12",
+      "package": "path-to-regexp",
+      "priority": "P2",
+      "scope": "prod",
+      "severity": "high",
+      "version": "0.1.7"
+    },
+    {
+      "advisory": "CVE-2025-13465",
+      "cvss": 6.9,
+      "direct": true,
+      "fixed_version": "4.17.23",
+      "package": "lodash",
+      "priority": "P2",
+      "scope": "prod",
+      "severity": "medium",
+      "version": "4.17.20"
+    },
+    {
+      "advisory": "CVE-2026-111181",
+      "cvss": 7.5,
+      "direct": false,
+      "fixed_version": "1.20.9",
+      "package": "body-parser",
+      "priority": "P2",
+      "scope": "prod",
+      "severity": "high",
+      "version": "1.19.0"
+    },
+    {
+      "advisory": "CVE-2024-43796",
+      "cvss": 2.3,
+      "direct": true,
+      "fixed_version": "4.20.0",
+      "package": "express",
+      "priority": "P3",
+      "scope": "prod",
+      "severity": "low",
+      "version": "4.17.1"
+    },
+    {
+      "advisory": "CVE-2025-15284",
+      "cvss": 6.3,
+      "direct": false,
+      "fixed_version": "6.14.1",
+      "package": "qs",
+      "priority": "P3",
+      "scope": "prod",
+      "severity": "medium",
+      "version": "6.7.0"
+    },
+    {
+      "advisory": "CVE-2026-110816",
+      "cvss": 6.3,
+      "direct": false,
+      "fixed_version": "6.16.1",
+      "package": "qs",
+      "priority": "P3",
+      "scope": "prod",
+      "severity": "medium",
+      "version": "6.7.0"
+    },
+    {
+      "advisory": "CVE-2026-82417",
+      "cvss": 6.3,
+      "direct": false,
+      "fixed_version": "6.16.0",
+      "package": "qs",
+      "priority": "P3",
+      "scope": "prod",
+      "severity": "medium",
+      "version": "6.7.0"
+    },
+    {
+      "advisory": "CVE-2024-43799",
+      "cvss": 2.3,
+      "direct": false,
+      "fixed_version": "0.19.0",
+      "package": "send",
+      "priority": "P4",
+      "scope": "prod",
+      "severity": "low",
+      "version": "0.17.1"
+    },
+    {
+      "advisory": "CVE-2024-43800",
+      "cvss": 2.3,
+      "direct": false,
+      "fixed_version": "1.16.0",
+      "package": "serve-static",
+      "priority": "P4",
+      "scope": "prod",
+      "severity": "low",
+      "version": "1.14.1"
+    },
+    {
+      "advisory": "CVE-2024-47764",
+      "cvss": null,
+      "direct": false,
+      "fixed_version": "0.7.0",
+      "package": "cookie",
+      "priority": "P4",
+      "scope": "prod",
+      "severity": "low",
+      "version": "0.4.0"
+    },
+    {
+      "advisory": "CVE-2026-12590",
+      "cvss": 3.7,
+      "direct": false,
+      "fixed_version": "1.20.6",
+      "package": "body-parser",
+      "priority": "P4",
+      "scope": "prod",
+      "severity": "low",
+      "version": "1.19.0"
+    },
+    {
+      "advisory": "CVE-2026-2391",
+      "cvss": 3.7,
+      "direct": false,
+      "fixed_version": "6.14.2",
+      "package": "qs",
+      "priority": "P4",
+      "scope": "prod",
+      "severity": "low",
+      "version": "6.7.0"
+    }
+  ],
+  "findings_by_priority": {
+    "P1": 2,
+    "P2": 9,
+    "P3": 4,
+    "P4": 5
+  },
+  "finished_at": "2026-12-12T02:01:44.863496Z",
+  "gitv_version": "0.5.0",
+  "lockfiles": [
+    "package-lock.json"
+  ],
+  "notices": [],
+  "outcome": "completed",
+  "package_count": 52,
+  "report": "scan",
+  "repository": "demo/npm",
+  "schema_version": 1,
+  "unsupported": []
+}
