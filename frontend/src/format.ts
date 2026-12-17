@@ -181,6 +181,7 @@ const EVENTS: Record<string, string> = {
   finding_detected: 'Finding detected',
   priority_changed: 'Priority changed',
   scan_finished: 'Scan finished',
+  state_changed: 'Status changed',
 }
 
 export function eventLabel(type: string): string {

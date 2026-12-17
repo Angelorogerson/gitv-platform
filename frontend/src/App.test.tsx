@@ -53,6 +53,41 @@ const DRAFTS = {
   pull_request: { title: 'Update lodash to 4.17.21 (CVE-2021-23337)', body: '## Why\n' },
 }
 
+const DETAIL = {
+        id: 3,
+        repository: { owner: 'demo', name: 'npm' },
+        ecosystem: 'npm',
+        package_name: 'lodash',
+        advisory: FINDING.advisory,
+        links: [{ id: 'CVE-2021-23337', url: 'https://osv.dev/vulnerability/CVE-2021-23337' }],
+        summary: FINDING.summary,
+        severity: FINDING.severity,
+        priority: 1,
+        due_days: 7,
+        state: 'open',
+        allowed_targets: ['triaged', 'remediation_planned', 'accepted_risk', 'false_positive'],
+        first_seen_scan: 7,
+        last_seen_scan: 7,
+        occurrences: [
+          {
+            version: '4.17.20', purl: FINDING.package.purl, lockfile: 'package-lock.json', direct: true,
+            scope: 'prod', path: ['lodash'], other_paths: 0, fixed_version: '4.17.21', fix_available: true,
+            priority: 1,
+            reasons: [
+              { key: 'severity', delta: 0, params: { level: 'high', score: 7.2, method: 'CVSS_V3', source: 'GHSA-35jh-r3h4-6jhm', base: 2 } },
+              { key: 'dependency', delta: -1, params: { direct: true } },
+              { key: 'scope', delta: 0, params: { scope: 'prod' } },
+              { key: 'fix', delta: 0, params: { available: true, version: '4.17.21' } },
+            ],
+            plan: PLAN,
+          },
+        ],
+        history: [],
+      }
+
+const ANONYMOUS = () => json({ authenticated: false, login_available: true, login: null, csrf_token: null })
+const SIGNED_IN = (csrf: string) => json({ authenticated: true, login_available: true, login: 'alice', csrf_token: csrf })
+
 function json(body: unknown, status = 200) {
   return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
 }
@@ -189,36 +224,7 @@ describe('scan page', () => {
 describe('finding page', () => {
   it('shows summary as text and the identifiers', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
-      String(input).endsWith('/drafts') ? json(DRAFTS) : json({
-        id: 3,
-        repository: { owner: 'demo', name: 'npm' },
-        ecosystem: 'npm',
-        package_name: 'lodash',
-        advisory: FINDING.advisory,
-        links: [{ id: 'CVE-2021-23337', url: 'https://osv.dev/vulnerability/CVE-2021-23337' }],
-        summary: FINDING.summary,
-        severity: FINDING.severity,
-        priority: 1,
-        due_days: 7,
-        state: 'open',
-        first_seen_scan: 7,
-        last_seen_scan: 7,
-        occurrences: [
-          {
-            version: '4.17.20', purl: FINDING.package.purl, lockfile: 'package-lock.json', direct: true,
-            scope: 'prod', path: ['lodash'], other_paths: 0, fixed_version: '4.17.21', fix_available: true,
-            priority: 1,
-            reasons: [
-              { key: 'severity', delta: 0, params: { level: 'high', score: 7.2, method: 'CVSS_V3', source: 'GHSA-35jh-r3h4-6jhm', base: 2 } },
-              { key: 'dependency', delta: -1, params: { direct: true } },
-              { key: 'scope', delta: 0, params: { scope: 'prod' } },
-              { key: 'fix', delta: 0, params: { available: true, version: '4.17.21' } },
-            ],
-            plan: PLAN,
-          },
-        ],
-        history: [],
-      }),
+      String(input).endsWith('/drafts') ? json(DRAFTS) : String(input).endsWith('/auth/session') ? ANONYMOUS() : json(DETAIL),
     )
     renderAt('/findings/3')
     expect(await screen.findByText(/Command injection/)).toBeInTheDocument()
@@ -250,6 +256,62 @@ describe('finding page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Copy issue' }))
     expect(writeText).toHaveBeenCalledWith(`${DRAFTS.issue.title}\n\n${DRAFTS.issue.body}`)
     expect(await screen.findByText('Issue copied')).toBeInTheDocument()
+  })
+})
+
+describe('status change', () => {
+  it('asks visitors to sign in instead of showing the form', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      String(input).endsWith('/auth/session') ? ANONYMOUS() : String(input).endsWith('/drafts') ? json(DRAFTS) : json(DETAIL),
+    )
+    renderAt('/findings/3')
+    const panel = within((await screen.findByRole('heading', { name: 'Status' })).closest('section') as HTMLElement)
+    expect(await panel.findByRole('link', { name: 'Sign in with GitHub' })).toHaveAttribute(
+      'href', '/api/v1/auth/login?next=%2Ffindings%2F3',
+    )
+    expect(panel.queryByRole('button', { name: 'Change status' })).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Sign in with GitHub' })).toHaveLength(2)
+  })
+
+  it('accepts a risk with reason and date and sends the CSRF token', async () => {
+    const calls: { url: string; init?: RequestInit }[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input)
+      calls.push({ url, init })
+      if (url.endsWith('/auth/session')) return SIGNED_IN('t0ken')
+      if (url.endsWith('/transitions')) return json({ state: 'accepted_risk', allowed_targets: [] })
+      return url.endsWith('/drafts') ? json(DRAFTS) : json(DETAIL)
+    })
+    renderAt('/findings/3')
+    expect(await screen.findByText('Signed in as')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Accepted risk' }))
+    await userEvent.type(screen.getByLabelText('Reason'), 'Not reachable from outside')
+    const date = screen.getByLabelText(/Accept until/)
+    expect(date).toHaveAttribute('max')
+    await userEvent.type(date, '2027-01-31')
+    await userEvent.click(screen.getByRole('button', { name: 'Change status' }))
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/transitions'))).toBe(true))
+    const sent = calls.find((c) => c.url.endsWith('/transitions'))
+    expect(sent?.init?.method).toBe('POST')
+    expect((sent?.init?.headers as Record<string, string>)['X-CSRF-Token']).toBe('t0ken')
+    expect(JSON.parse(String(sent?.init?.body))).toEqual({
+      target: 'accepted_risk', reason: 'Not reachable from outside', expires_on: '2027-01-31',
+    })
+  })
+
+  it('explains a missing installation', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input)
+      if (url.endsWith('/auth/session')) return SIGNED_IN('t')
+      if (url.endsWith('/transitions')) {
+        return json({ status: 403, code: 'installation_required', detail: 'x' }, 403)
+      }
+      return url.endsWith('/drafts') ? json(DRAFTS) : json(DETAIL)
+    })
+    renderAt('/findings/3')
+    await userEvent.click(await screen.findByRole('radio', { name: 'Triaged' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Change status' }))
+    expect(await screen.findByText(/Only the owner of this repository/)).toBeInTheDocument()
   })
 })
 

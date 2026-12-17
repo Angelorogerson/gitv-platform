@@ -1155,3 +1155,70 @@ button.small {
     transform: none;
   }
 }
+
+/* Header navigation and sign-in (AP-5.5) */
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  flex-wrap: wrap;
+}
+
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--text-xs);
+}
+
+/* Status change on the finding page (AP-5.6) */
+
+.state-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  max-width: 34rem;
+  padding: var(--s5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.state-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.state-form legend {
+  font-weight: 500;
+  margin-bottom: var(--s2);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.state-form textarea,
+.state-form input[type='date'],
+.state-form input[type='number'] {
+  font: inherit;
+  font-size: var(--text-s);
+  color: var(--ink);
+  padding: var(--s2);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.history-reason {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}

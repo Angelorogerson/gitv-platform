@@ -15,11 +15,15 @@ from gitv.adapters.postgres.tables import (
     findings,
     occurrences,
     repositories,
+    risk_decisions,
     scans,
 )
+from gitv.domain.advisories.models import SeverityLevel
 from gitv.domain.audit.chain import event_hash
 from gitv.domain.findings.compare import FindingSnapshot
 from gitv.domain.findings.detect import DetectedFinding, FindingKey
+from gitv.domain.remediation.system_events import KnownFinding, system_events
+from gitv.domain.remediation.workflow import State, Transition
 from gitv.ports.repository_host import RepositoryInfo
 from gitv.ports.store import (
     COMPLETED,
@@ -35,6 +39,8 @@ from gitv.services.collect import CollectedDependencies
 
 AUDIT_LOCK = 4_711_042  # pg_advisory_xact_lock key that serializes the hash chain
 SYSTEM = "system"
+# Scans of a remediation branch (Phase 6) do not change states of the default branch.
+BRANCH_TRIGGER = "verification"
 
 
 def _scan_columns() -> list[Any]:
@@ -245,8 +251,15 @@ class PostgresStore:
                         .returning(components.c.id)
                     )
                 )
+            known = await self._known_findings(conn, scan.repository_id)
+            previous = await self._previous_completed_scan(conn, scan)
+            seen: dict[int, SeverityLevel] = {}
             for finding in detected:
-                await self._save_finding(conn, scan, finding, component_ids)
+                finding_id = await self._save_finding(conn, scan, finding, component_ids)
+                seen[finding_id] = finding.severity.level
+            if outcome == COMPLETED and scan.trigger != BRANCH_TRIGGER:
+                for finding_id, change in system_events(known, seen, previous, now.date()):
+                    await self._apply_system_change(conn, scan, finding_id, change, now)
             await conn.execute(
                 update(scans)
                 .where(scans.c.id == scan.id)
@@ -272,13 +285,78 @@ class PostgresStore:
                 refs={"scan_id": scan.id, "commit": scan.commit_sha, "findings": len(detected)},
             )
 
+    @staticmethod
+    async def _known_findings(conn: AsyncConnection, repository_id: int) -> list[KnownFinding]:
+        latest_risk = (
+            select(risk_decisions.c.finding_id, func.max(risk_decisions.c.id).label("id"))
+            .where(risk_decisions.c.kind == "accepted_risk")
+            .group_by(risk_decisions.c.finding_id)
+            .subquery()
+        )
+        rows = await conn.execute(
+            select(
+                findings.c.id,
+                findings.c.state,
+                findings.c.severity,
+                findings.c.last_seen_scan,
+                risk_decisions.c.expires_on,
+            )
+            .outerjoin(latest_risk, latest_risk.c.finding_id == findings.c.id)
+            .outerjoin(risk_decisions, risk_decisions.c.id == latest_risk.c.id)
+            .where(findings.c.repository_id == repository_id)
+        )
+        return [
+            KnownFinding(
+                id=int(r.id),
+                state=State(r.state),
+                severity=SeverityLevel(r.severity),
+                last_seen_scan=int(r.last_seen_scan),
+                risk_expires_on=r.expires_on,
+            )
+            for r in rows
+        ]
+
+    @staticmethod
+    async def _previous_completed_scan(conn: AsyncConnection, scan: ScanRecord) -> int | None:
+        previous = await conn.scalar(
+            select(func.max(scans.c.id)).where(
+                scans.c.repository_id == scan.repository_id,
+                scans.c.id != scan.id,
+                scans.c.outcome == COMPLETED,
+                scans.c.trigger != BRANCH_TRIGGER,
+            )
+        )
+        return None if previous is None else int(previous)
+
+    @staticmethod
+    async def _apply_system_change(
+        conn: AsyncConnection, scan: ScanRecord, finding_id: int, change: Transition, now: datetime
+    ) -> None:
+        """FR-RW-02 rows with trigger "System" after a default-branch scan (FA-23)."""
+        await conn.execute(
+            update(findings).where(findings.c.id == finding_id).values(state=change.new_state.value)
+        )
+        data = dict(change.data)
+        await append_audit(
+            conn,
+            repository_id=scan.repository_id,
+            finding_id=finding_id,
+            at=now,
+            actor=SYSTEM,
+            type="state_changed",
+            old_value=change.old_state.value,
+            new_value=change.new_state.value,
+            reason=data.pop("note", None),
+            refs={"event": change.event.value, "scan_id": scan.id, **data},
+        )
+
     async def _save_finding(
         self,
         conn: AsyncConnection,
         scan: ScanRecord,
         finding: DetectedFinding,
         component_ids: dict[int, int],
-    ) -> None:
+    ) -> int:
         key = finding.key
         existing = (
             await conn.execute(
@@ -357,6 +435,7 @@ class PostgresStore:
                     reasons=[r.as_json() for r in detected.priority.reasons],
                 )
             )
+        return finding_id
 
     async def snapshot(self, scan_id: int) -> ScanSnapshot:
         async with self._engine.connect() as conn:

@@ -10,12 +10,18 @@ export type RepositoryOverview = Schemas['RepositoryOverview']
 export type Reason = Schemas['Reason']
 export type Plan = Schemas['PlanOut']
 export type Drafts = Schemas['DraftsOut']
+export type Me = Schemas['MeOut']
+export type SessionStatus = Schemas['SessionOut']
+export type TransitionIn = Schemas['TransitionIn']
+export type TransitionOut = Schemas['TransitionOut']
 
 export interface Problem {
   status: number
   code: string
   detail: string
   reset_at?: string | null
+  field?: string | null
+  login_available?: boolean
 }
 
 export class ApiError extends Error {
@@ -29,7 +35,12 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     ...init,
-    headers: { Accept: 'application/json', ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(init?.headers as Record<string, string> | undefined),
+    },
   })
   if (!response.ok) {
     let problem: Problem = { status: response.status, code: 'error', detail: response.statusText }
@@ -40,13 +51,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         code: body.code ?? 'error',
         detail: body.detail ?? problem.detail,
         reset_at: body.reset_at ?? null,
+        field: body.field ?? null,
+        login_available: body.login_available,
       }
     } catch {
       // body was not JSON; keep the status text
     }
     throw new ApiError(problem)
   }
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
+}
+
+/** Writing calls send the session's CSRF token (SEC-07, AK-06.4). */
+function writing(csrf: string, body?: unknown): RequestInit {
+  return {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': csrf },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  }
 }
 
 export const api = {
@@ -59,6 +82,11 @@ export const api = {
   drafts: (id: string) => request<Drafts>(`/findings/${encodeURIComponent(id)}/drafts`),
   repository: (owner: string, name: string) =>
     request<RepositoryOverview>(`/repositories/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`),
+  me: () => request<Me>('/me'),
+  session: () => request<SessionStatus>('/auth/session'),
+  logout: (csrf: string) => request<undefined>('/auth/logout', writing(csrf)),
+  transition: (id: string, body: TransitionIn, csrf: string) =>
+    request<TransitionOut>(`/findings/${encodeURIComponent(id)}/transitions`, writing(csrf, body)),
   compare: (owner: string, name: string, base: string, head: string) =>
     request<Comparison>(
       `/repositories/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/compare?base=${encodeURIComponent(base)}&head=${encodeURIComponent(head)}`,
@@ -73,10 +101,18 @@ const MESSAGES: Record<string, string> = {
   queue_full: 'Too many scans are waiting right now. Please try again in a minute.',
   rate_limited: 'GitHub is limiting requests right now. Please try again later.',
   repository_host_unavailable: 'GitHub is not reachable right now.',
+  not_authenticated: 'Your session has ended. Please sign in again.',
+  csrf_failed: 'The page is out of date. Please reload it and try again.',
+  installation_required:
+    'Only the owner of this repository can change its findings, and only with the GitV App installed on it.',
+  installation_unavailable: 'Changing findings is not available on this GitV instance yet.',
+  invalid_transition: 'This status change is not allowed from the current status.',
+  state_conflict: 'Someone changed this finding in the meantime. The page now shows the current status.',
 }
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.problem.code === 'validation_error' && error.problem.field) return error.problem.detail
     const message = MESSAGES[error.problem.code] ?? error.problem.detail
     const reset = error.problem.reset_at ? new Date(error.problem.reset_at) : null
     if (error.problem.code === 'rate_limited' && reset && !Number.isNaN(reset.getTime())) {

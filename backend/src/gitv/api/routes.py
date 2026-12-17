@@ -33,6 +33,7 @@ from gitv.domain.findings.compare import FindingSnapshot, compare_scans
 from gitv.domain.priority.rules import DUE_DAYS
 from gitv.domain.remediation.drafts import DraftInput, issue_draft, pull_request_draft
 from gitv.domain.remediation.plan import Plan, PlanFinding, PlanInput, make_plan
+from gitv.domain.remediation.workflow import State, user_targets
 from gitv.domain.repository.ref import parse_repo_url
 from gitv.ports.repository_host import (
     RateLimitedError,
@@ -274,6 +275,7 @@ async def _finding_with_plans(
 async def get_finding(finding_id: FindingId, deps: Deps) -> FindingDetail:
     detail, _ = await _finding_with_plans(finding_id, deps)
     detail["due_days"] = DUE_DAYS.get(detail["priority"])
+    detail["allowed_targets"] = [s.value for s in user_targets(State(detail["state"]))]
     detail["links"] = [
         {"id": i, "url": f"https://osv.dev/vulnerability/{i}"} for i in detail["advisory"]["ids"]
     ]
