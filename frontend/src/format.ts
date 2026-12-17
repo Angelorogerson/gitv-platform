@@ -182,6 +182,8 @@ const EVENTS: Record<string, string> = {
   priority_changed: 'Priority changed',
   scan_finished: 'Scan finished',
   state_changed: 'Status changed',
+  remediation_started: 'Update started',
+  remediation_step: 'Update progress',
 }
 
 export function eventLabel(type: string): string {

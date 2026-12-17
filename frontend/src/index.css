@@ -1222,3 +1222,76 @@ button.small {
   color: var(--ink-muted);
   font-size: var(--text-xs);
 }
+
+/* Automatic update on the finding page (AP-6.6) */
+
+.remediation-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.fix-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.fix-step {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+}
+
+.fix-mark {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.fix-done .fix-mark {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.fix-current {
+  font-weight: 500;
+}
+
+.fix-todo {
+  color: var(--ink-muted);
+}
+
+.checks {
+  border-collapse: collapse;
+  font-size: var(--text-s);
+  max-width: 34rem;
+}
+
+.checks caption {
+  text-align: left;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  padding-bottom: var(--s2);
+}
+
+.checks th,
+.checks td {
+  text-align: left;
+  font-weight: 400;
+  padding: var(--s2) var(--s4) var(--s2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.tag.verified {
+  margin-left: 0;
+  color: var(--ink);
+}

@@ -259,9 +259,7 @@ def _plan(ecosystem: str, occurrence: dict[str, Any]) -> Plan:
     )
 
 
-async def _finding_with_plans(
-    finding_id: int, deps: Container
-) -> tuple[dict[str, Any], list[Plan]]:
+async def finding_with_plans(finding_id: int, deps: Container) -> tuple[dict[str, Any], list[Plan]]:
     detail = await deps.read.finding_detail(finding_id)
     if detail is None:
         raise NOT_FOUND
@@ -273,7 +271,7 @@ async def _finding_with_plans(
 
 @router.get("/findings/{finding_id}", response_model=FindingDetail)
 async def get_finding(finding_id: FindingId, deps: Deps) -> FindingDetail:
-    detail, _ = await _finding_with_plans(finding_id, deps)
+    detail, _ = await finding_with_plans(finding_id, deps)
     detail["due_days"] = DUE_DAYS.get(detail["priority"])
     detail["allowed_targets"] = [s.value for s in user_targets(State(detail["state"]))]
     detail["links"] = [
@@ -282,14 +280,10 @@ async def get_finding(finding_id: FindingId, deps: Deps) -> FindingDetail:
     return FindingDetail.model_validate(detail)
 
 
-@router.get("/findings/{finding_id}/drafts", response_model=DraftsOut)
-async def get_drafts(finding_id: FindingId, deps: Deps) -> DraftsOut:
-    """FR-RW-06 for the most urgent occurrence (the first one)."""
-    detail, plans = await _finding_with_plans(finding_id, deps)
-    if not plans:
-        raise NOT_FOUND
-    occurrence, plan = detail["occurrences"][0], plans[0]
-    item = DraftInput(
+def draft_input(detail: dict[str, Any], plan: Plan) -> DraftInput:
+    """Draft input for the most urgent occurrence (the first one)."""
+    occurrence = detail["occurrences"][0]
+    return DraftInput(
         display_id=detail["advisory"]["display_id"],
         ids=tuple(detail["advisory"]["ids"]),
         summary=detail["summary"],
@@ -297,6 +291,16 @@ async def get_drafts(finding_id: FindingId, deps: Deps) -> DraftsOut:
         reasons=tuple(occurrence["reasons"]),
         plan=plan,
     )
+
+
+@router.get("/findings/{finding_id}/drafts", response_model=DraftsOut)
+async def get_drafts(finding_id: FindingId, deps: Deps) -> DraftsOut:
+    """FR-RW-06 for the most urgent occurrence (the first one)."""
+    detail, plans = await finding_with_plans(finding_id, deps)
+    if not plans:
+        raise NOT_FOUND
+    plan = plans[0]
+    item = draft_input(detail, plan)
     pull_request = pull_request_draft(item)
     return DraftsOut.model_validate(
         {

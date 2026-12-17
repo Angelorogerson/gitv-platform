@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { api, errorKind, errorMessage, type Plan } from '../api/client'
 import { Breadcrumbs, CopyBlock, DependencyPath, Icon, Loading, Notice, PriorityBadge } from '../components/ui'
 import { usePageTitle } from '../components/usePageTitle'
+import { RemediationPanel } from './RemediationPanel'
 import { StatePanel } from './StatePanel'
 import { eventLabel, formatDateTime, MEASURES, reasonRows, stateLabel } from '../format'
 
@@ -130,6 +131,8 @@ export function FindingPage() {
       </section>
 
       <StatePanel finding={f} suggestedMeasure={first?.plan.measure} />
+
+      <RemediationPanel finding={f} owner={f.repository.owner} name={f.repository.name} />
 
       <Drafts findingId={findingId} />
 

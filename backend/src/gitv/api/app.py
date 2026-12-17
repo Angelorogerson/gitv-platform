@@ -15,25 +15,28 @@ from fastapi.staticfiles import StaticFiles
 from gitv import __version__
 from gitv.adapters.fakes.advisory_source import RecordedAdvisorySource
 from gitv.adapters.fakes.identity import FakeIdentity, FakeInstallations
+from gitv.adapters.fakes.remediation_host import FakeRemediationHost
 from gitv.adapters.fakes.repository_host import FolderRepositoryHost
-from gitv.adapters.github.app import GitHubApp, GitHubOAuth
+from gitv.adapters.github.app import GitHubApp, GitHubOAuth, GitHubRemediation
 from gitv.adapters.github.client import GitHubRepositoryHost
 from gitv.adapters.osv.client import OsvAdvisorySource
 from gitv.adapters.postgres.accounts import PostgresAccounts
 from gitv.adapters.postgres.advisory_cache import CachedAdvisorySource
 from gitv.adapters.postgres.db import create_engine
 from gitv.adapters.postgres.read_model import PostgresRateLimiter, PostgresReadModel
+from gitv.adapters.postgres.remediations import PostgresRemediations
 from gitv.adapters.postgres.states import PostgresFindingStates
 from gitv.adapters.postgres.store import PostgresStore
-from gitv.api import auth, problems, state_routes
+from gitv.api import auth, problems, remediation_routes, state_routes
 from gitv.api.container import Container
 from gitv.api.routes import router
 from gitv.api.security import SecurityHeaders
 from gitv.config import Settings, get_settings
 from gitv.jobs.worker import ScanWorker
 from gitv.ports.advisory_source import AdvisorySource
-from gitv.ports.clock import SystemClock
+from gitv.ports.clock import Clock, SystemClock
 from gitv.ports.identity import IdentityProvider, InstallationDirectory
+from gitv.ports.remediation_host import RemediationHost
 from gitv.ports.repository_host import RepositoryHost
 from gitv.services.scan_service import ScanService
 
@@ -84,6 +87,7 @@ def create_app(
             )
             if settings.fake_osv_dir:
                 source = RecordedAdvisorySource(Path(settings.fake_osv_dir))
+            installations = _installations(settings, github_client)
             app.state.container = Container(
                 settings=settings,
                 host=host,
@@ -94,7 +98,9 @@ def create_app(
                 accounts=PostgresAccounts(engine),
                 states=PostgresFindingStates(engine),
                 identity=_identity(settings, github_client),
-                installations=_installations(settings, github_client),
+                installations=installations,
+                remediations=PostgresRemediations(engine),
+                writer=_writer(settings, installations, github_client, clock),
             )
             stop = asyncio.Event()
             task = None
@@ -123,6 +129,7 @@ def create_app(
     app.include_router(router)
     app.include_router(auth.router)
     app.include_router(state_routes.router)
+    app.include_router(remediation_routes.router)
 
     @app.get("/health", include_in_schema=False)
     async def health() -> dict[str, str]:
@@ -150,6 +157,19 @@ def _installations(settings: Settings, client: httpx.AsyncClient) -> Installatio
     if settings.github_app_id and settings.github_app_private_key:
         key = settings.github_app_private_key.get_secret_value().replace("\\n", "\n")
         return GitHubApp(client, settings.github_app_id, key)
+    return None
+
+
+def _writer(
+    settings: Settings,
+    installations: InstallationDirectory | None,
+    client: httpx.AsyncClient,
+    clock: Clock,
+) -> RemediationHost | None:
+    if settings.fake_login:
+        return FakeRemediationHost()
+    if isinstance(installations, GitHubApp):
+        return GitHubRemediation(client, installations, clock)
     return None
 
 
