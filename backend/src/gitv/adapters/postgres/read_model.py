@@ -2,10 +2,10 @@
 
 import base64
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Select, and_, func, select
+from sqlalchemy import Select, and_, delete, func, select
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -407,8 +407,15 @@ class PostgresReadModel:
             return await conn.scalar(select(1)) == 1
 
 
+RATE_LIMIT_RETENTION = timedelta(hours=48)
+
+
 class PostgresRateLimiter:
-    """Fixed-window counters in `rate_limits` that survive a restart."""
+    """Fixed-window counters in `rate_limits` that survive a restart.
+
+    Keys hold only a hash of the address; counters older than 48 hours are deleted on the
+    next hit (OP-14), so no address hash is kept longer than that.
+    """
 
     def __init__(self, engine: AsyncEngine) -> None:
         self._engine = engine
@@ -420,4 +427,9 @@ class PostgresRateLimiter:
             set_={"count": rate_limits.c.count + 1},
         ).returning(rate_limits.c.count)
         async with self._engine.begin() as conn:
+            await conn.execute(
+                delete(rate_limits).where(
+                    rate_limits.c.window_start < window_start - RATE_LIMIT_RETENTION
+                )
+            )
             return int(await conn.scalar(statement) or 0)

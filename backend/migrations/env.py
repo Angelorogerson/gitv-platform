@@ -3,7 +3,7 @@
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-from gitv.adapters.postgres.db import sqlalchemy_url
+from gitv.adapters.postgres.db import sqlalchemy_url, with_tls
 from gitv.config import get_settings
 
 
@@ -11,7 +11,7 @@ def database_url() -> str:
     url = context.get_x_argument(as_dictionary=True).get("url") or get_settings().database_url
     if not url:
         raise RuntimeError("GITV_DATABASE_URL is not set")
-    return sqlalchemy_url(url)
+    return sqlalchemy_url(with_tls(url))
 
 
 def run_migrations_online() -> None:

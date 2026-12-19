@@ -2339,6 +2339,67 @@
         ]
       }
     },
+    "/api/v1/remediations/{remediation_id}/report": {
+      "get": {
+        "description": "FR-RA-05: finding, plan, history, pull request, checks, before and after, chain check.",
+        "operationId": "get_remediation_report_api_v1_remediations__remediation_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "remediation_id",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "title": "Remediation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "md"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/markdown": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Remediation Report",
+        "tags": [
+          "remediation"
+        ]
+      }
+    },
     "/api/v1/repositories/{owner}/{repo}": {
       "get": {
         "operationId": "get_repository_api_v1_repositories__owner___repo__get",
@@ -2863,6 +2924,52 @@
           }
         },
         "summary": "Get Report"
+      }
+    },
+    "/api/v1/schemas/{name}.json": {
+      "get": {
+        "description": "Published JSON schema of a report (FR-RA-06).",
+        "operationId": "get_schema_api_v1_schemas__name__json_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "enum": [
+                "scan-report",
+                "remediation-report"
+              ],
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/schema+json": {}
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Schema"
       }
     }
   }

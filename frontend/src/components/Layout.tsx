@@ -77,3 +77,17 @@ export function NotFound() {
     </section>
   )
 }
+
+/** Unexpected error while rendering a page (5xx page of AP-7.2); no details are shown. */
+export function RouteError() {
+  usePageTitle('Something went wrong')
+  return (
+    <section className="stack">
+      <h1>Something went wrong</h1>
+      <p>GitV could not show this page. Please try again in a moment.</p>
+      <p>
+        <a href="/">Back to the start page</a>
+      </p>
+    </section>
+  )
+}

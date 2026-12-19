@@ -36,4 +36,4 @@ USER gitv
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request,os;urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health')"
 # Migrations run on start: the free host has no separate release step (ADR-0009).
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn gitv.api.app:app --host 0.0.0.0 --port ${PORT} --proxy-headers"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn gitv.api.app:app --host 0.0.0.0 --port ${PORT} --proxy-headers --no-access-log"]

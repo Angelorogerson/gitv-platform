@@ -1,0 +1,51 @@
+/* GitV project page: same tokens as the app (direction "Prüfprotokoll"), no scripts. */
+:root {
+  --bg: #f6f7f4;
+  --surface: #ffffff;
+  --ink: #161a20;
+  --ink-muted: #545b66;
+  --line: #d3d7d0;
+  --accent: #1e4d63;
+  --accent-strong: #163b4c;
+  --accent-tint: #e6eef1;
+  --p1: #a8261f;
+  --ok: #2f6b3a;
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { font-family: var(--font-sans); color: var(--ink); background: var(--bg); line-height: 1.55; }
+body { margin: 0; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
+a:hover { color: var(--accent-strong); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 56rem; margin: 0 auto; padding: 0 1.25rem; }
+header.top { border-bottom: 1px solid var(--line); background: var(--surface); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 3.5rem; }
+.brand { font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; letter-spacing: 0.02em; }
+nav a { margin-left: 1.25rem; font-size: 0.95rem; }
+.hero { padding: 3.5rem 0 2.5rem; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 0.75rem; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 2.6rem); line-height: 1.15; margin: 0 0 1rem; max-width: 22ch; }
+.lead { font-size: 1.1rem; color: var(--ink-muted); max-width: 60ch; margin: 0 0 1.75rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+.button { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; padding: 0.7rem 1.2rem; border-radius: 4px; }
+.button:hover { background: var(--accent-strong); color: #fff; }
+.hint { font-size: 0.9rem; color: var(--ink-muted); }
+section { padding: 2rem 0; border-top: 1px solid var(--line); }
+h2 { font-size: 1.3rem; margin: 0 0 1rem; }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.steps li { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1rem; }
+.steps b { display: block; font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); margin-bottom: 0.35rem; }
+.video { aspect-ratio: 16 / 9; background: var(--surface); border: 1px dashed var(--line); border-radius: 4px; display: grid; place-items: center; color: var(--ink-muted); text-align: center; padding: 1rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; background: var(--surface); }
+th, td { text-align: left; padding: 0.5rem 0.65rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; }
+code { font-family: var(--font-mono); font-size: 0.9em; background: var(--accent-tint); padding: 0.05rem 0.3rem; border-radius: 3px; }
+.prio { font-family: var(--font-mono); font-weight: 700; color: var(--p1); }
+.legal h1 { font-size: 1.8rem; }
+.legal h2 { font-size: 1.1rem; margin-top: 1.75rem; }
+.placeholder { background: #faf3e6; border: 1px solid #e3cfa8; padding: 0.1rem 0.35rem; border-radius: 3px; }
+footer { border-top: 1px solid var(--line); padding: 1.5rem 0 2.5rem; font-size: 0.9rem; color: var(--ink-muted); }
+footer a { margin-right: 1rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

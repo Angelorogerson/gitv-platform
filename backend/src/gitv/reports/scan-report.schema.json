@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gitv-platform.onrender.com/api/v1/schemas/scan-report.json",
+  "title": "GitV scan report",
+  "description": "FR-RA-04, FR-RA-06. Keys are sorted, times are UTC.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report",
+    "schema_version",
+    "audit_chain",
+    "repository",
+    "commit_sha",
+    "finished_at",
+    "outcome",
+    "lockfiles",
+    "package_count",
+    "findings_by_priority",
+    "notices",
+    "unsupported",
+    "gitv_version",
+    "findings"
+  ],
+  "properties": {
+    "report": {
+      "const": "scan"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "audit_chain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intact",
+        "events",
+        "first_break_id"
+      ],
+      "properties": {
+        "intact": {
+          "type": "boolean"
+        },
+        "events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_break_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "^[^/]+/[^/]+$"
+    },
+    "commit_sha": {
+      "type": "string"
+    },
+    "finished_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "outcome": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lockfiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "package_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "findings_by_priority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "P1",
+        "P2",
+        "P3",
+        "P4"
+      ],
+      "properties": {
+        "P1": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "P2": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "P3": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "P4": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "detail"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "lockfile": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "unsupported": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "gitv_version": {
+      "type": "string"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "priority",
+          "advisory",
+          "package",
+          "version",
+          "severity",
+          "cvss",
+          "fixed_version",
+          "direct",
+          "scope"
+        ],
+        "properties": {
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ]
+          },
+          "advisory": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ]
+          },
+          "cvss": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10
+          },
+          "fixed_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "direct": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

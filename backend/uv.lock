@@ -486,6 +486,7 @@ dependencies = [
 dev = [
     { name = "httpx" },
     { name = "hypothesis" },
+    { name = "jsonschema-rs" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -514,6 +515,7 @@ requires-dist = [
 dev = [
     { name = "httpx", specifier = ">=0.28" },
     { name = "hypothesis", specifier = ">=6.173.2" },
+    { name = "jsonschema-rs", specifier = ">=0.65" },
     { name = "mypy", specifier = ">=1.13" },
     { name = "pre-commit", specifier = ">=4.0" },
     { name = "pytest", specifier = ">=8.3" },

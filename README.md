@@ -1,22 +1,22 @@
-**GitV**
-
-[![ci](https://github.com/Angelorogerson/gitv-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Angelorogerson/gitv-platform/actions/workflows/ci.yml) [![e2e](https://github.com/Angelorogerson/gitv-platform/actions/workflows/e2e.yml/badge.svg)](https://github.com/Angelorogerson/gitv-platform/actions/workflows/e2e.yml)
-
-Online: https://gitv-platform.onrender.com (Render Free, schläft nach 15 Minuten; der erste Aufruf danach dauert länger)
-
-**Repository Vulnerability Intelligence, Remediation & Verification**
+**GitV – Repository Vulnerability Intelligence, Remediation & Verification**
 
 *Detect. Prioritize. Remediate. Verify.*
 
-> Status: Phase 0 (Fundament). Dieses README wächst mit dem Projekt; die vollständige Gliederung folgt in Phase 8.
+[![ci](https://github.com/Angelorogerson/gitv-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Angelorogerson/gitv-platform/actions/workflows/ci.yml) [![e2e](https://github.com/Angelorogerson/gitv-platform/actions/workflows/e2e.yml/badge.svg)](https://github.com/Angelorogerson/gitv-platform/actions/workflows/e2e.yml) [![nightly](https://github.com/Angelorogerson/gitv-platform/actions/workflows/self-scan.yml/badge.svg)](https://github.com/Angelorogerson/gitv-platform/actions/workflows/self-scan.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Problem**
+- Demo: https://gitv-platform.onrender.com (kostenloser Plan, schläft nach 15 Minuten; der erste Aufruf dauert etwa 30 Sekunden)
+- Projektseite: folgt mit Cloudflare Pages (`site/`)
+- Video: folgt mit Release 1.0
 
-Teams erfahren von einer Schwachstelle in einer Bibliothek und wissen nicht: Sind wir betroffen, über welchen Pfad, wie dringend, was genau ist zu tun, und ist es danach wirklich weg? Scanner liefern lange Listen ohne Reihenfolge, Update-Bots öffnen Pull Requests ohne Begründung, und der Nachweis "behoben und getestet" liegt verstreut in CI-Läufen und Köpfen.
+English summary: [below](#english-summary).
 
-**Lösung**
+**Ablauf in Bildern**
 
-GitV liest die Lockfiles eines GitHub-Repositorys zu einem festen Commit, gleicht die Pakete mit OSV ab, führt doppelte Meldungen zusammen und ordnet die Funde nach offenen Regeln mit Begründung. Für jeden Fund entsteht ein Behebungsplan. In Repositories mit installierter GitHub App stößt GitV das Update an, liest die CI-Ergebnisse, scannt den neuen Commit und setzt den Fund nur dann auf *Fixed*, wenn die Prüfungen grün sind und der Fund verschwunden ist. Jeder Schritt steht in einem Audit-Verlauf.
+Bildfolge folgt mit dem Video: Fund mit Begründung, Pull Request, grüne Checks, Vorher-Nachher. Ein echter Bericht liegt in [`site/example-report.md`](site/example-report.md).
+
+**Problem und Lösung**
+
+Teams erfahren von einer Schwachstelle in einer Bibliothek und wissen nicht, ob sie betroffen sind, über welchen Pfad, wie dringend und ob sie nach dem Update wirklich weg ist. GitV liest die Lockfiles eines öffentlichen GitHub-Repositorys zu einem festen Commit und gleicht jedes Paket mit OSV ab. Es führt doppelte Meldungen zusammen und ordnet die Funde nach offenen Regeln, jeweils mit Begründung. Für jeden Fund entsteht ein Behebungsplan; mit installierter GitHub App stößt GitV das Update im Repository an und öffnet einen Pull Request. *Fixed* setzt GitV erst, wenn die CI grün ist und neue Scans des Branches und des Standard-Branches den Fund nicht mehr finden.
 
 **Einordnung**
 
@@ -29,67 +29,115 @@ GitV ist ein Lern- und Nachweisprojekt. Für den Produktiveinsatz gibt es ausger
 | Renovate | Sehr flexible Update-PRs | Wie oben; GitV ist bewusst viel einfacher |
 | Dependency-Track | SBOM-Verwaltung über viele Projekte | GitV beginnt beim Repository und schließt den Kreis bis zum Fix |
 
-**Nicht-Ziele**
+**Was GitV kann**
 
-- Kein Ersatz für Dependabot, Renovate oder Dependency-Track im Produktiveinsatz.
-- Keine Analyse des eigenen Quellcodes (kein SAST), keine Geheimnissuche, keine Container-Scans.
+*Stufe A, ohne Anmeldung*
+
+- Jedes öffentliche Repository über seine Adresse scannen: npm `package-lock.json` (v2, v3), Python `uv.lock` und `requirements.txt` mit festen Versionen.
+- Funde aus OSV, zusammengeführt über Aliasse, Schweregrad aus CVSS 3.x und 4.0, kürzester Pfad zu jedem Paket.
+- Priorität P1 bis P4 aus Schweregrad, direkt oder indirekt, Produktion oder Entwicklung und verfügbarer Korrektur, jeweils mit Begründung und Frist.
+- Vergleich zweier Scans (neu, behoben, unverändert), Verlauf je Repository, Bericht als JSON (mit Schema) und Markdown.
+
+*Stufe B, mit Anmeldung und GitHub App*
+
+- Zustände je Fund (Triaged, Risk Accepted mit Ablaufdatum, False Positive und weitere) nur für Repositories mit eigener Installation.
+- Automatisches Update direkter Abhängigkeiten: Workflow im Ziel-Repository, Pull Request durch die App, Auswertung der Checks, Scan des Branches, nach dem Merge Scan des Standard-Branches, dann *Fixed* mit drei Nachweisen.
+- Jeder Schritt steht in einem Verlauf mit Hash-Kette; jeder Bericht zeigt, ob die Kette intakt ist.
+
+*Bekannte Grenzen*
+
 - Keine Erreichbarkeitsanalyse: *Fixed* heißt "nicht mehr gemeldet und Pflichtprüfungen grün", nicht "sicher".
-- Keine privaten Repositories und nur npm und PyPI im MVP.
-- Kein Ausführen fremden Codes auf GitV-Servern.
-- Keine KI in Entscheidungen.
+- Nur öffentliche Repositories, nur npm und PyPI. `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock` und weitere werden erkannt und gemeldet, aber nicht gelesen.
+- Höchstens 20 Lockfiles je Repository und 5 MB je Datei; `node_modules`, `vendor` und `.venv` werden übersprungen.
+- Kein Ausführen fremden Codes auf dem Server (ADR-0004); ohne Lockfile kennt GitV keine indirekten Abhängigkeiten.
+- Updates nur für direkte Abhängigkeiten; indirekte bekommen einen Plan, aber keinen Pull Request.
 
-**Lokal starten**
+**Ergebnisse**
 
-Voraussetzungen: Python 3.13 mit [uv](https://docs.astral.sh/uv/), Node.js 22, Docker.
+| Messung | Wert | Datum |
+|---|---|---|
+| Vergleich mit OSV-Scanner, Demo-Repo npm (52 Pakete) | 21 von 21 Kennungen gleich, keine Abweichung | 12.12.2026 |
+| Vergleich mit OSV-Scanner, Demo-Repo Python (16 Pakete) | 33 von 33 Kennungen gleich, keine Abweichung | 12.12.2026 |
+| Scan von `facebook/create-react-app` (2.103 Pakete) | 26,1 s (Ziel unter 60 s bei 1.500 Paketen) | 12.12.2026 |
+| Automatische Tests | 685 Backend (Unit, Integration mit PostgreSQL, API, Schemathesis), 31 Frontend, 2 End-to-End | 17.12.2026 |
+| Dauer der CI | etwa 1 min (Prüfungen), 1,5 min (End-to-End) | 17.12.2026 |
+| Kaltstart der Demo | 28,8 s bis zur ersten Antwort | 17.12.2026 |
+| Speicher beim Scan | Messung offen (`backend/scripts/measure_memory.py`, Ziel unter 400 MB) | – |
 
-Ganze Anwendung wie in Produktion (Oberfläche und API auf http://localhost:8000):
+Details: [`docs/comparison-osv-scanner.md`](docs/comparison-osv-scanner.md).
 
-```bash
-docker compose --profile app up --build
+**Architektur**
+
+```mermaid
+flowchart LR
+  UI[React-Oberfläche] -->|eine Herkunft| API[FastAPI]
+  API --> S[Dienste: Scan, Zustände, Behebung, Berichte]
+  S --> D[Fachkern: Lockfiles, Advisories, Priorität, Zustandsautomat, Prüfregeln]
+  S --> P[(PostgreSQL: Daten, Warteschlange, Verlauf)]
+  S --> G[GitHub: Lesen, App]
+  S --> O[OSV]
+  G -->|workflow_dispatch| W[Workflow im Ziel-Repository]
 ```
 
-Entwicklung und Tests:
+Der Fachkern ist reiner Python-Code ohne Ein- und Ausgabe und wird mit Unit-Tests geprüft; GitHub, OSV und die Datenbank hängen über Ports und Adapter daran (ADR-0002). PostgreSQL ist zugleich Warteschlange (`SKIP LOCKED`, ADR-0008), sodass der kostenlose Betrieb ohne weiteren Dienst auskommt. API und Oberfläche laufen in einem Image und einer Herkunft (ADR-0003), das schließt CORS-Probleme und Fremd-Cookies aus.
+
+Entscheidungen: [`docs/adr/`](docs/adr/) – unter anderem Lockfiles als Hauptquelle (0001), kein fremder Code auf dem Server (0004), OSV als einzige Quelle (0005), erklärbare Priorität (0007), Anmeldung über die GitHub App (0011), Update im Ziel-Repository (0012), Rechte der App (0013), kostenloser Betrieb (0014).
+
+**Sicherheit**
+
+- Bedrohungsmodell mit 19 Bedrohungen nach STRIDE: [`docs/threat-model.md`](docs/threat-model.md).
+- Die App bekommt nur die Rechte, die ein Aufruf im Code braucht; Dateien schreibt sie nicht (ADR-0013). Den Branch schiebt der Workflow im Ziel-Repository, ohne Skripte der Pakete auszuführen.
+- Eigentum wird über die App-Installation und die Konto-Kennung geprüft, nicht über Namen. Schreibende Aufrufe brauchen eine Sitzung und eine CSRF-Kopfzeile.
+- Die Anwendung läuft in der Datenbank als `gitv_app`; im Verlauf darf sie nur lesen und anhängen.
+- Geheimnisse liegen nur beim Hoster; Logs enthalten keine Token, Cookies oder Query-Strings. Prüfung der Live-Instanz: [`docs/security-review.md`](docs/security-review.md). Meldungen: [`SECURITY.md`](SECURITY.md).
+
+**Schnellstart lokal**
+
+Ohne Schlüssel, mit aufgezeichneten Daten (Docker nötig):
 
 ```bash
-docker compose up -d db                       # PostgreSQL auf Port 5432 (GITV_POSTGRES_PORT ändert ihn)
-cd backend && uv sync && uv run pytest        # Integrations-Tests starten eigene Container
-GITV_DATABASE_URL=postgresql://gitv:gitv@localhost:5432/gitv uv run alembic upgrade head
-GITV_DATABASE_URL=postgresql://gitv:gitv@localhost:5432/gitv uv run python -m gitv.tools.serve
-cd ../frontend && npm ci && npm test && npm run dev
+git clone https://github.com/Angelorogerson/gitv-platform.git
+cd gitv-platform
+docker compose --profile demo up --build
+```
+
+Danach http://localhost:8000 öffnen und eines der Beispiel-Repositories scannen. Die Anmeldung ist eine Attrappe (`demo-user`); das automatische Update läuft gegen eine Attrappe von GitHub.
+
+Mit echten Diensten (GitHub ohne Token: 60 Anfragen je Stunde): `docker compose --profile app up --build`.
+
+**Betrieb**
+
+Render Free (Anwendung), Neon Free (Datenbank, AWS Frankfurt), Cloudflare Pages (Projektseite), GitHub Actions und GHCR. Kosten: 0 Euro, keine Kreditkarte. Ein Tag `v*` baut das Image einmal, prüft es mit Trivy, erzeugt eine SBOM und liefert nach Freigabe genau dieses Image aus; scheitert der Smoke-Test, wird zurückgerollt. Kaltstart etwa 30 Sekunden. Details, Grenzen und Ausweichplan: [`docs/operations.md`](docs/operations.md), ADR-0014.
+
+**Tests ausführen**
+
+```bash
+docker compose up -d db
+cd backend && uv sync && uv run pytest && uv run ruff check . && uv run mypy
+cd ../frontend && npm ci && npm test && npm run lint && npm run typecheck
 npx playwright install chromium && E2E_DATABASE_URL=postgresql://gitv:gitv@localhost:5432/gitv npm run e2e
 ```
 
-- `GITV_GITHUB_TOKEN` (optional) erhöht das GitHub-Kontingent von 60 auf 5.000 Anfragen je Stunde.
-- `GITV_FAKE_REPOS_DIR` und `GITV_FAKE_OSV_DIR` ersetzen GitHub und OSV durch Ordner (nur Entwicklung, ADR-0009).
-- Anmeldung und Zustandswechsel (ADR-0011) brauchen die GitHub App: `GITV_GITHUB_APP_ID`, `GITV_GITHUB_APP_PRIVATE_KEY` (PEM, Zeilenumbrüche als `\n` erlaubt), `GITV_GITHUB_APP_CLIENT_ID`, `GITV_GITHUB_APP_CLIENT_SECRET` und `GITV_PUBLIC_URL` (zum Beispiel `https://gitv-platform.onrender.com`). Ohne sie bleibt GitV lesend.
-- `GITV_FAKE_LOGIN=alice` und `GITV_FAKE_INSTALLED_OWNERS=demo` ersetzen Anmeldung und Installation durch Attrappen (nur Entwicklung).
-- API-Beschreibung: `/api/v1/openapi.json`; außerhalb von Produktion auch `/api/v1/docs`.
+Integrationstests starten eigene PostgreSQL-Container (Testcontainers). Fachregeln stehen in [`docs/rules.md`](docs/rules.md); Testnamen tragen die Regelkennung (zum Beispiel `test_fr_cv_05_...`).
 
-**Unterstützte Dateien und Grenzen**
+Weitere Variablen für die Entwicklung: `GITV_GITHUB_TOKEN`, `GITV_FAKE_REPOS_DIR`, `GITV_FAKE_OSV_DIR`, `GITV_FAKE_LOGIN`, `GITV_FAKE_INSTALLED_OWNERS`; für die GitHub App siehe [`docs/operations.md`](docs/operations.md) Abschnitt 2. Eigenes Repository anbinden: [`docs/setup-own-repository.md`](docs/setup-own-repository.md).
 
-| Datei | Ökosystem | Was GitV liest |
-|---|---|---|
-| `package-lock.json` (lockfileVersion 2 und 3) | npm | alle installierten Pakete, direkt/indirekt, prod/dev, kürzester Pfad |
-| `uv.lock` | PyPI | alle Pakete, direkt/indirekt, prod/dev, kürzester Pfad |
-| `requirements.txt` | PyPI | nur Zeilen `name==version`, alle als direkt und prod, ohne Pfad |
+**Einsatz von KI-Werkzeugen**
 
-- Nicht unterstützt und nur gemeldet: `yarn.lock`, `pnpm-lock.yaml`, `poetry.lock`, `Pipfile.lock` und weitere.
-- Höchstens 20 Lockfiles je Repository und 5 MB je Datei; `node_modules`, `vendor` und `.venv` werden übersprungen.
-- GitV führt keine Paketmanager und keinen fremden Code aus (ADR-0004). Ohne Lockfile kennt GitV keine indirekten Abhängigkeiten.
-- Prüfskript: `uv run python -m gitv.tools.inspect https://github.com/{owner}/{repo}` oder `--folder PFAD`.
+Der Code entsteht mit KI-Unterstützung (Claude). Umfang, Fachregeln, Abnahmekriterien und Entscheidungen verantwortet der Projektinhaber; jede Änderung läuft durch dieselbe CI, jedes Kernpaket hat eine Erklärnotiz in [`docs/notes/`](docs/notes/). Wie das abläuft und wo die KI falsch lag: [`docs/ai-assisted-development.md`](docs/ai-assisted-development.md).
 
 **Dokumentation**
 
-- `docs/rules.md` – Fachregeln (Spezifikation des Kerns)
-- `docs/architecture.md` – Architektur und Datenmodell
-- `docs/api.md` – API-Spezifikation (Kopie von 11, Stand 1.1)
-- `frontend/src/api/openapi.json` – verbindliche API-Beschreibung (aus dem Code erzeugt)
-- `docs/adr/` – Entscheidungen
-- `PROGRESS.md` – Fortschritt und Abweichungen vom Plan
-- `docs/phase-0-online.md` – Schritte auf GitHub, Neon und Render
-- `docs/notes/` – Erklärnotizen zum Kern
-- `docs/ai-assisted-development.md` – wie KI bei der Entwicklung eingesetzt wird
+- [`docs/rules.md`](docs/rules.md) – Fachregeln, [`docs/architecture.md`](docs/architecture.md) – Architektur, [`docs/api.md`](docs/api.md) – API
+- `frontend/src/api/openapi.json` – API-Beschreibung aus dem Code; Berichtsschemas unter `/api/v1/schemas/`
+- [`PROGRESS.md`](PROGRESS.md) – Fortschritt und Abweichungen vom Plan, [`CHANGELOG.md`](CHANGELOG.md)
+
+<a id="english-summary"></a>**English summary**
+
+GitV scans the lockfiles of a public GitHub repository (npm `package-lock.json`, Python `uv.lock`, pinned `requirements.txt`) at one commit, matches every package against OSV and ranks the findings P1 to P4 by open rules, each with its reason. With the GitV GitHub App installed, it runs an update workflow in the target repository, opens the pull request, reads the CI checks and rescans the branch; a finding becomes *Fixed* only after green checks, a clean branch scan and a clean scan of the default branch after the merge. Every step lands in a hash-chained audit trail, and reports are byte-stable JSON (with schema) or Markdown.
+
+It is a learning and portfolio project, built with AI assistance (Claude) against written rules and acceptance criteria, compared against OSV-Scanner with no differences on the demo repositories. It runs for free on Render, Neon and Cloudflare Pages, deployed from a tag through Trivy, an SBOM, an approval and a smoke test with rollback. Try it offline with `docker compose --profile demo up --build`.
 
 **Lizenz**
 
-MIT, siehe `LICENSE`.
+MIT, siehe [`LICENSE`](LICENSE).

@@ -1,0 +1,39 @@
+# Nightly check of the public instance (OP-18, AP-7.4): wakes it, scans the demo
+# repositories and GitV itself, checks reports and headers. The badge in the README shows it.
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    if: vars.PUBLIC_URL != ''
+    env:
+      PUBLIC_URL: ${{ vars.PUBLIC_URL }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked --no-dev
+      - name: Smoke test and self-scan
+        run: >
+          uv run python -m gitv.tools.smoke "$PUBLIC_URL"
+          --repo https://github.com/Angelorogerson/gitv-demo-npm
+          --repo https://github.com/Angelorogerson/gitv-demo-python
+          --repo https://github.com/Angelorogerson/gitv-platform

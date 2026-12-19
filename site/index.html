@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitV – find, fix and prove vulnerable dependencies</title>
+  <meta name="description" content="GitV scans the lockfiles of a public GitHub repository, explains which vulnerable dependency to fix first, opens the update as a pull request and marks it fixed only after CI and a new scan agree.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/">GitV</a>
+      <nav aria-label="Main">
+        <a href="https://gitv-platform.onrender.com">Demo</a>
+        <a href="https://github.com/Angelorogerson/gitv-platform">Code</a>
+        <a href="https://github.com/Angelorogerson/gitv-platform/tree/main/docs">Docs</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <p class="eyebrow">Detect · Prioritize · Remediate · Verify</p>
+      <h1>From a vulnerable dependency to a verified fix.</h1>
+      <p class="lead">
+        GitV reads the lockfiles of a public GitHub repository at one commit and matches every
+        package against OSV. It ranks the findings by open rules and says why each one comes
+        first. With the GitV App installed, it opens the update as a pull request and marks the
+        finding fixed only when CI is green and a new scan no longer finds it.
+      </p>
+      <div class="actions">
+        <a class="button" href="https://gitv-platform.onrender.com">Open the demo</a>
+        <span class="hint">The demo runs on a free plan and sleeps when idle: the first visit can take up to a minute.</span>
+      </div>
+    </div>
+
+    <section aria-labelledby="how">
+      <div class="wrap">
+        <h2 id="how">How it works</h2>
+        <ol class="steps">
+          <li><b>1 Detect</b>npm <code>package-lock.json</code> and Python <code>uv.lock</code>, with the path to every package.</li>
+          <li><b>2 Prioritize</b>P1 to P4 from severity, direct or transitive use, production or development scope and whether a fix exists, each with its reason.</li>
+          <li><b>3 Remediate</b>A plan per finding; direct updates run as a workflow in your repository and open a pull request.</li>
+          <li><b>4 Verify</b>Fixed needs green checks, a scan of the branch and a scan after the merge. Every step is in a hash-chained audit trail.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section aria-labelledby="video">
+      <div class="wrap">
+        <h2 id="video">Video</h2>
+        <div class="video" role="img" aria-label="Video placeholder">
+          A three-minute walkthrough of the full cycle follows with release 1.0.
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="example">
+      <div class="wrap">
+        <h2 id="example">Example report</h2>
+        <p>Scan of the npm demo repository: 52 packages, 20 findings (the first four below), audit trail checked.</p>
+        <table>
+          <thead><tr><th>Priority</th><th>Advisory</th><th>Package</th><th>Installed</th><th>Fixed in</th></tr></thead>
+          <tbody>
+            <tr><td class="prio">P1</td><td>CVE-2021-23337</td><td>lodash</td><td>4.17.20</td><td>4.17.21</td></tr>
+            <tr><td class="prio">P1</td><td>CVE-2026-4800</td><td>lodash</td><td>4.17.20</td><td>4.18.0</td></tr>
+            <tr><td>P2</td><td>CVE-2021-44906</td><td>minimist (dev)</td><td>1.2.5</td><td>1.2.6</td></tr>
+            <tr><td>P2</td><td>CVE-2022-24999</td><td>qs (via express)</td><td>6.7.0</td><td>6.7.3</td></tr>
+          </tbody>
+        </table>
+        <p><a href="/example-report.md">Full report (Markdown)</a> · <a href="/example-report.json">JSON</a> · <a href="https://gitv-platform.onrender.com/api/v1/schemas/scan-report.json">JSON schema</a></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="honest">
+      <div class="wrap">
+        <h2 id="honest">What GitV is</h2>
+        <p>
+          A learning and portfolio project. For production use there are mature tools such as
+          OSV-Scanner, Dependabot and Renovate. GitV shows how a traceable path from a finding to
+          a verified fix can be built and tested, and it was compared against OSV-Scanner.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a href="/impressum.html">Impressum</a>
+      <a href="/datenschutz.html">Datenschutz</a>
+      <a href="https://github.com/Angelorogerson/gitv-platform">Source code</a>
+    </div>
+  </footer>
+</body>
+</html>
