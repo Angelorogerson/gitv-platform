@@ -33,6 +33,7 @@ from gitv.domain.findings.compare import FindingSnapshot, compare_scans
 from gitv.domain.priority.rules import DUE_DAYS
 from gitv.domain.remediation.drafts import DraftInput, issue_draft, pull_request_draft
 from gitv.domain.remediation.plan import Plan, PlanFinding, PlanInput, make_plan
+from gitv.domain.remediation.workflow import State, user_targets
 from gitv.domain.repository.ref import parse_repo_url
 from gitv.ports.repository_host import (
     RateLimitedError,
@@ -258,9 +259,7 @@ def _plan(ecosystem: str, occurrence: dict[str, Any]) -> Plan:
     )
 
 
-async def _finding_with_plans(
-    finding_id: int, deps: Container
-) -> tuple[dict[str, Any], list[Plan]]:
+async def finding_with_plans(finding_id: int, deps: Container) -> tuple[dict[str, Any], list[Plan]]:
     detail = await deps.read.finding_detail(finding_id)
     if detail is None:
         raise NOT_FOUND
@@ -272,22 +271,19 @@ async def _finding_with_plans(
 
 @router.get("/findings/{finding_id}", response_model=FindingDetail)
 async def get_finding(finding_id: FindingId, deps: Deps) -> FindingDetail:
-    detail, _ = await _finding_with_plans(finding_id, deps)
+    detail, _ = await finding_with_plans(finding_id, deps)
     detail["due_days"] = DUE_DAYS.get(detail["priority"])
+    detail["allowed_targets"] = [s.value for s in user_targets(State(detail["state"]))]
     detail["links"] = [
         {"id": i, "url": f"https://osv.dev/vulnerability/{i}"} for i in detail["advisory"]["ids"]
     ]
     return FindingDetail.model_validate(detail)
 
 
-@router.get("/findings/{finding_id}/drafts", response_model=DraftsOut)
-async def get_drafts(finding_id: FindingId, deps: Deps) -> DraftsOut:
-    """FR-RW-06 for the most urgent occurrence (the first one)."""
-    detail, plans = await _finding_with_plans(finding_id, deps)
-    if not plans:
-        raise NOT_FOUND
-    occurrence, plan = detail["occurrences"][0], plans[0]
-    item = DraftInput(
+def draft_input(detail: dict[str, Any], plan: Plan) -> DraftInput:
+    """Draft input for the most urgent occurrence (the first one)."""
+    occurrence = detail["occurrences"][0]
+    return DraftInput(
         display_id=detail["advisory"]["display_id"],
         ids=tuple(detail["advisory"]["ids"]),
         summary=detail["summary"],
@@ -295,6 +291,16 @@ async def get_drafts(finding_id: FindingId, deps: Deps) -> DraftsOut:
         reasons=tuple(occurrence["reasons"]),
         plan=plan,
     )
+
+
+@router.get("/findings/{finding_id}/drafts", response_model=DraftsOut)
+async def get_drafts(finding_id: FindingId, deps: Deps) -> DraftsOut:
+    """FR-RW-06 for the most urgent occurrence (the first one)."""
+    detail, plans = await finding_with_plans(finding_id, deps)
+    if not plans:
+        raise NOT_FOUND
+    plan = plans[0]
+    item = draft_input(detail, plan)
     pull_request = pull_request_draft(item)
     return DraftsOut.model_validate(
         {

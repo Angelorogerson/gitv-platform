@@ -1,0 +1,160 @@
+# GitV remediation workflow (AP-6.3, FR-CV-01, ADR-0012).
+#
+# Copy this file to .github/workflows/gitv-remediate.yml in your repository. GitV starts it
+# through the GitV App with the package, the target version and a branch name. The workflow
+# updates exactly one dependency with the package manager, then pushes the new branch.
+# GitV opens the pull request itself, so your normal CI runs on it.
+#
+# Safety:
+# - every input is checked against a strict pattern before anything else runs and is only
+#   used through environment variables, never pasted into a script (no injection);
+# - npm runs with --ignore-scripts and --package-lock-only, uv with --no-sync: no code of
+#   the updated package runs while this job holds a token that can push;
+# - actions are pinned by commit SHA; the token may only write contents;
+# - only the manifest and the lockfile are committed; an existing branch is never overwritten.
+
+name: gitv remediate
+run-name: gitv ${{ inputs.branch }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ecosystem:
+        description: Package ecosystem
+        required: true
+        type: choice
+        options: [npm, PyPI]
+      package:
+        description: Package name
+        required: true
+        type: string
+      version:
+        description: Target version
+        required: true
+        type: string
+      branch:
+        description: Branch to create (gitv/fix-...)
+        required: true
+        type: string
+      directory:
+        description: Folder of the lockfile
+        required: true
+        type: string
+        default: "."
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gitv-remediate-${{ inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ECOSYSTEM: ${{ inputs.ecosystem }}
+      PACKAGE: ${{ inputs.package }}
+      VERSION: ${{ inputs.version }}
+      BRANCH: ${{ inputs.branch }}
+      DIRECTORY: ${{ inputs.directory }}
+    steps:
+      - name: Check inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$BRANCH" =~ ^gitv/fix-[0-9]{1,19}-[0-9a-f]{6}$ ]] || fail "branch must look like gitv/fix-<id>-<hex>"
+          [[ "$VERSION" =~ ^[0-9][0-9A-Za-z.+_-]{0,63}$ ]] || fail "version has unexpected characters"
+          [[ "$DIRECTORY" == "." || ( "$DIRECTORY" =~ ^[A-Za-z0-9_][A-Za-z0-9._/-]{0,200}$ && "$DIRECTORY" != *..* ) ]] || fail "directory must be a relative path inside the repository"
+          case "$ECOSYSTEM" in
+            npm) [[ "$PACKAGE" =~ ^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]{0,213}$ ]] || fail "not an npm package name" ;;
+            PyPI) [[ "$PACKAGE" =~ ^[A-Za-z0-9]([A-Za-z0-9._-]{0,98}[A-Za-z0-9])?$ ]] || fail "not a Python package name" ;;
+            *) fail "unknown ecosystem" ;;
+          esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Branch must not exist yet
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            echo "::error::branch $BRANCH already exists"; exit 1
+          fi
+
+      - if: inputs.ecosystem == 'npm'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - if: inputs.ecosystem == 'npm'
+        name: Update with npm
+        shell: bash
+        working-directory: ${{ inputs.directory }}
+        run: |
+          set -euo pipefail
+          section=$(node -e '
+            const p = require("./package.json"), n = process.env.PACKAGE;
+            for (const s of ["dependencies", "devDependencies", "optionalDependencies"])
+              if (p[s] && Object.prototype.hasOwnProperty.call(p[s], n)) { console.log(s); process.exit(0) }
+            console.log("none")')
+          case "$section" in
+            dependencies) flag=--save-prod ;;
+            devDependencies) flag=--save-dev ;;
+            optionalDependencies) flag=--save-optional ;;
+            *) echo "::error::$PACKAGE is not a direct dependency"; exit 1 ;;
+          esac
+          npm install "$PACKAGE@$VERSION" "$flag" --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund
+          installed=$(node -e 'const l = require("./package-lock.json"); console.log((l.packages["node_modules/" + process.env.PACKAGE] || {}).version || "")')
+          [[ "$installed" == "$VERSION" ]] || { echo "::error::lockfile has $installed, expected $VERSION"; exit 1; }
+          echo "FILES=package.json package-lock.json" >> "$GITHUB_ENV"
+
+      - if: inputs.ecosystem == 'PyPI'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - if: inputs.ecosystem == 'PyPI'
+        name: Update with uv
+        shell: bash
+        working-directory: ${{ inputs.directory }}
+        run: |
+          set -euo pipefail
+          # An exact pin (name==old) in pyproject.toml is moved to the new version; ranges stay.
+          python3 - <<'PY'
+          import os, re, pathlib
+          name, version = os.environ["PACKAGE"], os.environ["VERSION"]
+          path = pathlib.Path("pyproject.toml")
+          text = path.read_text(encoding="utf-8")
+          norm = re.sub(r"[-_.]+", "[-_.]+", re.escape(name.lower()).replace(r"\-", "-"))
+          pattern = re.compile(r'(["\'])(' + norm + r')(\[[^\]]*\])?\s*==\s*[^;"\']+', re.IGNORECASE)
+          path.write_text(pattern.sub(lambda m: f"{m[1]}{m[2]}{m[3] or ''}=={version}", text), encoding="utf-8")
+          PY
+          uv lock --upgrade-package "$PACKAGE"
+          python3 - <<'PY'
+          import os, re, sys, tomllib
+          want = re.sub(r"[-_.]+", "-", os.environ["PACKAGE"]).lower()
+          lock = tomllib.load(open("uv.lock", "rb"))
+          found = [p["version"] for p in lock.get("package", []) if p["name"] == want]
+          if os.environ["VERSION"] not in found:
+              sys.exit(f"::error::uv.lock has {found}, expected {os.environ['VERSION']}")
+          PY
+          echo "FILES=pyproject.toml uv.lock" >> "$GITHUB_ENV"
+
+      - name: Push branch
+        shell: bash
+        working-directory: ${{ inputs.directory }}
+        run: |
+          set -euo pipefail
+          git config user.name "gitv[bot]"
+          git config user.email "gitv[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          # shellcheck disable=SC2086 # FILES is a fixed list set above
+          git add -- $FILES
+          if git diff --cached --quiet; then
+            echo "::error::the update changed nothing"; exit 1
+          fi
+          git commit --message "Update $PACKAGE to $VERSION" --message "Started by GitV."
+          git push origin "refs/heads/$BRANCH"

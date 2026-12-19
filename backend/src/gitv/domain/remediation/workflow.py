@@ -96,6 +96,7 @@ class Transition:
 
 class InvalidTransitionError(GitvError):
     code = "invalid_transition"
+    status = 409
 
     def __init__(self, state: State, event: Event, actor: Actor) -> None:
         super().__init__(f"{event.value} by {actor.value} is not allowed in state {state.value}")

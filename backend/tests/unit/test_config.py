@@ -30,3 +30,8 @@ def test_fakes_are_refused_in_production() -> None:
 
 def test_fakes_allowed_in_development() -> None:
     assert Settings(environment="development", fake_osv_dir="x").fake_osv_dir == "x"
+
+
+def test_fake_login_is_refused_in_production() -> None:
+    with pytest.raises(ValueError, match="fake adapters"):
+        Settings(environment="production", fake_login="alice")

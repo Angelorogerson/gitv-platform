@@ -12,6 +12,8 @@ from gitv.domain.errors import GitvError
 MEDIA_TYPE = "application/problem+json"
 _TITLES = {
     400: "Bad Request",
+    401: "Unauthorized",
+    403: "Forbidden",
     404: "Not Found",
     405: "Method Not Allowed",
     409: "Conflict",
@@ -21,6 +23,8 @@ _TITLES = {
     503: "Service Unavailable",
 }
 _DEFAULT_CODES = {
+    401: "not_authenticated",
+    403: "forbidden",
     404: "not_found",
     405: "method_not_allowed",
     409: "conflict",
@@ -66,9 +70,10 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(GitvError)
     async def _domain(request: Request, exc: GitvError) -> JSONResponse:
-        return JSONResponse(
-            problem(422, exc.code, exc.message, request.url.path), 422, media_type=MEDIA_TYPE
-        )
+        field = getattr(exc, "field", None)
+        extra = {"field": field} if isinstance(field, str) else {}
+        body = problem(exc.status, exc.code, exc.message, request.url.path, **extra)
+        return JSONResponse(body, exc.status, media_type=MEDIA_TYPE)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:

@@ -226,6 +226,8 @@ class FindingDetail(BaseModel):
     priority: int
     due_days: int | None
     state: str
+    # States a user may choose next (FR-RW-02); the frontend does not compute them (11).
+    allowed_targets: list[str]
     first_seen_scan: int
     last_seen_scan: int
     occurrences: list[OccurrenceOut]

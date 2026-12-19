@@ -4,6 +4,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
@@ -124,6 +125,75 @@ audit_events = Table(
     Column("refs", JSONB, nullable=False),
     Column("prev_hash", String(64)),
     Column("hash", String(64), nullable=False),
+)
+
+users = Table(
+    "users",
+    metadata,
+    Column("id", BigInteger, Identity(), primary_key=True),
+    Column("github_id", BigInteger, nullable=False, unique=True),
+    Column("login", String(100), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+sessions = Table(
+    "sessions",
+    metadata,
+    Column("id_hash", String(64), primary_key=True),
+    Column("user_id", BigInteger, ForeignKey("users.id"), nullable=False),
+    Column("csrf_token", String(64), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+risk_decisions = Table(
+    "risk_decisions",
+    metadata,
+    Column("id", BigInteger, Identity(), primary_key=True),
+    Column("finding_id", BigInteger, ForeignKey("findings.id"), nullable=False),
+    Column("kind", String(20), nullable=False),
+    Column("reason", Text, nullable=False),
+    Column("expires_on", Date),
+    Column("user_id", BigInteger, ForeignKey("users.id"), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+remediations = Table(
+    "remediations",
+    metadata,
+    Column("id", BigInteger, Identity(), primary_key=True),
+    Column("finding_id", BigInteger, ForeignKey("findings.id"), nullable=False),
+    Column("repository_id", BigInteger, ForeignKey("repositories.id"), nullable=False),
+    Column("user_id", BigInteger, ForeignKey("users.id"), nullable=False),
+    Column("action", String(20), nullable=False),
+    Column("ecosystem", String(16), nullable=False),
+    Column("package", String(255), nullable=False),
+    Column("installed_version", String(255), nullable=False),
+    Column("target_version", String(255), nullable=False),
+    Column("major_update", Boolean, nullable=False),
+    Column("lockfile", String(1024), nullable=False),
+    Column("base_branch", String(255), nullable=False),
+    Column("branch", String(255), nullable=False, unique=True),
+    Column("step", String(24), nullable=False),
+    Column("validation", String(16)),
+    Column("failure_code", String(64)),
+    Column("failure_detail", Text),
+    Column("failure_url", Text),
+    Column("workflow_run_id", BigInteger),
+    Column("workflow_run_url", Text),
+    Column("pr_title", Text, nullable=False),
+    Column("pr_body", Text, nullable=False),
+    Column("pr_number", Integer),
+    Column("pr_url", Text),
+    Column("head_sha", String(64)),
+    Column("checks", JSONB, nullable=False),
+    Column("checks_since", DateTime(timezone=True)),
+    Column("before_scan_id", BigInteger, ForeignKey("scans.id"), nullable=False),
+    Column("branch_scan_id", BigInteger, ForeignKey("scans.id")),
+    Column("after_scan_id", BigInteger, ForeignKey("scans.id")),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("refreshed_at", DateTime(timezone=True)),
+    Column("finished_at", DateTime(timezone=True)),
 )
 
 rate_limits = Table(

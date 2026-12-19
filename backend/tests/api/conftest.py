@@ -10,8 +10,13 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from gitv.adapters.fakes.advisory_source import RecordedAdvisorySource
+from gitv.adapters.fakes.identity import FakeIdentity, FakeInstallations
+from gitv.adapters.fakes.remediation_host import FakeRemediationHost
 from gitv.adapters.fakes.repository_host import FolderRepositoryHost
+from gitv.adapters.postgres.accounts import PostgresAccounts
 from gitv.adapters.postgres.read_model import PostgresRateLimiter, PostgresReadModel
+from gitv.adapters.postgres.remediations import PostgresRemediations
+from gitv.adapters.postgres.states import PostgresFindingStates
 from gitv.adapters.postgres.store import PostgresStore
 from gitv.api.app import create_app
 from gitv.api.container import Container
@@ -22,11 +27,18 @@ from tests.conftest import FixedClock
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 NPM_URL = "https://github.com/demo/npm"
+FAKE_LOGIN = "alice"
 
 
 class Api:
-    def __init__(self, client: httpx.AsyncClient, worker: ScanWorker, folder: Path) -> None:
-        self.client, self.worker, self.folder = client, worker, folder
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        worker: ScanWorker,
+        folder: Path,
+        writer: FakeRemediationHost,
+    ) -> None:
+        self.client, self.worker, self.folder, self.writer = client, worker, folder, writer
 
     async def scan(self, url: str = NPM_URL) -> dict[str, object]:
         response = await self.client.post("/api/v1/scans", json={"url": url})
@@ -35,6 +47,23 @@ class Api:
         result = await self.client.get(f"/api/v1/scans/{response.json()['id']}")
         data: dict[str, object] = result.json()
         return data
+
+    async def sign_in(self) -> str:
+        """Full fake flow: login redirect, callback with state cookie; returns the CSRF token."""
+        start = await self.client.get("/api/v1/auth/login")
+        assert start.status_code == 302, start.text
+        back = await self.client.get(start.headers["location"])
+        assert back.status_code == 302, back.text
+        me = await self.client.get("/api/v1/me")
+        assert me.status_code == 200, me.text
+        token: str = me.json()["csrf_token"]
+        return token
+
+    async def first_finding_id(self) -> int:
+        scan = await self.scan()
+        page = await self.client.get(f"/api/v1/scans/{scan['id']}/findings")
+        finding_id: int = page.json()["items"][0]["id"]
+        return finding_id
 
 
 @pytest.fixture
@@ -60,6 +89,7 @@ async def api(
     settings = Settings(environment="development", worker_enabled=False, scans_per_hour_per_ip=5)
     host = FolderRepositoryHost(folder)
     store = PostgresStore(app_engine)
+    writer = FakeRemediationHost()
     container = Container(
         settings=settings,
         host=host,
@@ -67,6 +97,12 @@ async def api(
         read=PostgresReadModel(app_engine),
         limiter=PostgresRateLimiter(app_engine),
         clock=clock,
+        accounts=PostgresAccounts(app_engine),
+        states=PostgresFindingStates(app_engine),
+        identity=FakeIdentity(FAKE_LOGIN),
+        installations=FakeInstallations({"demo"}),
+        remediations=PostgresRemediations(app_engine),
+        writer=writer,
     )
     osv = RecordedAdvisorySource(FIXTURES / "osv")
     worker = ScanWorker(store, ScanService(host, osv, store, clock), clock)
@@ -74,6 +110,6 @@ async def api(
     transport = httpx.ASGITransport(app=app)
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(transport=transport, base_url="http://test") as client,
+        httpx.AsyncClient(transport=transport, base_url="https://test") as client,
     ):
-        yield Api(client, worker, folder)
+        yield Api(client, worker, folder, writer)

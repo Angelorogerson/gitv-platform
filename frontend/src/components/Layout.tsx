@@ -1,4 +1,5 @@
-import { Link, Outlet } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
+import { loginHref, useLogout, useSession } from './session'
 import { usePageTitle } from './usePageTitle'
 
 export function Layout() {
@@ -12,9 +13,12 @@ export function Layout() {
           <Link to="/" className="brand" translate="no">
             GitV
           </Link>
-          <Link to="/" className="top-link">
-            Scan a repository
-          </Link>
+          <nav className="top-nav" aria-label="Main">
+            <Link to="/" className="top-link">
+              Scan a repository
+            </Link>
+            <Account />
+          </nav>
         </div>
       </header>
       <main id="content" className="page" tabIndex={-1}>
@@ -31,6 +35,33 @@ export function Layout() {
         </div>
       </footer>
     </>
+  )
+}
+
+/** Sign-in state in the header (AP-5.5). Hidden when the instance has no sign-in. */
+function Account() {
+  const location = useLocation()
+  const session = useSession()
+  const logout = useLogout()
+  if (session.loading) return null
+  if (session.me) {
+    const csrf = session.me.csrf_token
+    return (
+      <span className="account">
+        <span className="muted">
+          Signed in as <span translate="no">{session.me.login}</span>
+        </span>
+        <button type="button" className="link" onClick={() => logout.mutate(csrf)} disabled={logout.isPending}>
+          Sign out
+        </button>
+      </span>
+    )
+  }
+  if (!session.loginAvailable) return null
+  return (
+    <a className="top-link" href={loginHref(location.pathname + location.search)}>
+      Sign in with GitHub
+    </a>
   )
 }
 

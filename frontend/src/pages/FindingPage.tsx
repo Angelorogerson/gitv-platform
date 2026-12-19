@@ -3,6 +3,8 @@ import { useParams } from 'react-router'
 import { api, errorKind, errorMessage, type Plan } from '../api/client'
 import { Breadcrumbs, CopyBlock, DependencyPath, Icon, Loading, Notice, PriorityBadge } from '../components/ui'
 import { usePageTitle } from '../components/usePageTitle'
+import { RemediationPanel } from './RemediationPanel'
+import { StatePanel } from './StatePanel'
 import { eventLabel, formatDateTime, MEASURES, reasonRows, stateLabel } from '../format'
 
 export function FindingPage() {
@@ -128,6 +130,10 @@ export function FindingPage() {
         </table>
       </section>
 
+      <StatePanel finding={f} suggestedMeasure={first?.plan.measure} />
+
+      <RemediationPanel finding={f} owner={f.repository.owner} name={f.repository.name} />
+
       <Drafts findingId={findingId} />
 
       <section aria-labelledby="ids-title">
@@ -167,9 +173,12 @@ export function FindingPage() {
                     {h.old_value && h.new_value && (
                       <span className="muted">
                         {' '}
-                        {h.old_value} → {h.new_value}
+                        {h.type === 'state_changed'
+                          ? `${stateLabel(h.old_value)} → ${stateLabel(h.new_value)}`
+                          : `${h.old_value} → ${h.new_value}`}
                       </span>
                     )}
+                    {h.reason && <span className="history-reason">{h.reason}</span>}
                   </td>
                 </tr>
               ))}

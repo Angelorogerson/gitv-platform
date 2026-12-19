@@ -28,16 +28,37 @@ class Settings(BaseSettings):
     scans_per_day: int = 200
     max_queue: int = 20
     frontend_dist: str | None = None  # built frontend served at / (ADR-0003)
+    # GitHub App (AP-6.1, ADR-0011). Without client id and secret sign-in is unavailable;
+    # without app id and private key no ownership check is possible, so writes are refused.
+    github_app_id: str | None = None
+    github_app_private_key: SecretStr | None = None
+    github_app_client_id: str | None = None
+    github_app_client_secret: SecretStr | None = None
+    # Public address, e.g. https://gitv-platform.onrender.com; builds the OAuth redirect URI.
+    # Behind a proxy the request's own scheme is not reliable, so production needs it.
+    public_url: str | None = None
     # Development and E2E only: read repositories and OSV answers from folders
     # instead of GitHub and OSV (ADR-0009). Refused in production.
     fake_repos_dir: str | None = None
     fake_osv_dir: str | None = None
+    # Development and E2E only: sign in as this login without GitHub; the listed owners
+    # count as installed for this user (comma-separated).
+    fake_login: str | None = None
+    fake_installed_owners: str = ""
 
     @model_validator(mode="after")
     def _no_fakes_in_production(self) -> "Settings":
-        if self.environment == "production" and (self.fake_repos_dir or self.fake_osv_dir):
+        if self.environment == "production" and (
+            self.fake_repos_dir or self.fake_osv_dir or self.fake_login
+        ):
             raise ValueError("fake adapters are not allowed in production")
         return self
+
+    @property
+    def login_configured(self) -> bool:
+        return bool(
+            self.fake_login or (self.github_app_client_id and self.github_app_client_secret)
+        )
 
 
 @lru_cache

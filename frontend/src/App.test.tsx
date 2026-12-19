@@ -53,6 +53,41 @@ const DRAFTS = {
   pull_request: { title: 'Update lodash to 4.17.21 (CVE-2021-23337)', body: '## Why\n' },
 }
 
+const DETAIL = {
+        id: 3,
+        repository: { owner: 'demo', name: 'npm' },
+        ecosystem: 'npm',
+        package_name: 'lodash',
+        advisory: FINDING.advisory,
+        links: [{ id: 'CVE-2021-23337', url: 'https://osv.dev/vulnerability/CVE-2021-23337' }],
+        summary: FINDING.summary,
+        severity: FINDING.severity,
+        priority: 1,
+        due_days: 7,
+        state: 'open',
+        allowed_targets: ['triaged', 'remediation_planned', 'accepted_risk', 'false_positive'],
+        first_seen_scan: 7,
+        last_seen_scan: 7,
+        occurrences: [
+          {
+            version: '4.17.20', purl: FINDING.package.purl, lockfile: 'package-lock.json', direct: true,
+            scope: 'prod', path: ['lodash'], other_paths: 0, fixed_version: '4.17.21', fix_available: true,
+            priority: 1,
+            reasons: [
+              { key: 'severity', delta: 0, params: { level: 'high', score: 7.2, method: 'CVSS_V3', source: 'GHSA-35jh-r3h4-6jhm', base: 2 } },
+              { key: 'dependency', delta: -1, params: { direct: true } },
+              { key: 'scope', delta: 0, params: { scope: 'prod' } },
+              { key: 'fix', delta: 0, params: { available: true, version: '4.17.21' } },
+            ],
+            plan: PLAN,
+          },
+        ],
+        history: [],
+      }
+
+const ANONYMOUS = () => json({ authenticated: false, login_available: true, login: null, csrf_token: null })
+const SIGNED_IN = (csrf: string) => json({ authenticated: true, login_available: true, login: 'alice', csrf_token: csrf })
+
 function json(body: unknown, status = 200) {
   return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
 }
@@ -189,36 +224,7 @@ describe('scan page', () => {
 describe('finding page', () => {
   it('shows summary as text and the identifiers', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
-      String(input).endsWith('/drafts') ? json(DRAFTS) : json({
-        id: 3,
-        repository: { owner: 'demo', name: 'npm' },
-        ecosystem: 'npm',
-        package_name: 'lodash',
-        advisory: FINDING.advisory,
-        links: [{ id: 'CVE-2021-23337', url: 'https://osv.dev/vulnerability/CVE-2021-23337' }],
-        summary: FINDING.summary,
-        severity: FINDING.severity,
-        priority: 1,
-        due_days: 7,
-        state: 'open',
-        first_seen_scan: 7,
-        last_seen_scan: 7,
-        occurrences: [
-          {
-            version: '4.17.20', purl: FINDING.package.purl, lockfile: 'package-lock.json', direct: true,
-            scope: 'prod', path: ['lodash'], other_paths: 0, fixed_version: '4.17.21', fix_available: true,
-            priority: 1,
-            reasons: [
-              { key: 'severity', delta: 0, params: { level: 'high', score: 7.2, method: 'CVSS_V3', source: 'GHSA-35jh-r3h4-6jhm', base: 2 } },
-              { key: 'dependency', delta: -1, params: { direct: true } },
-              { key: 'scope', delta: 0, params: { scope: 'prod' } },
-              { key: 'fix', delta: 0, params: { available: true, version: '4.17.21' } },
-            ],
-            plan: PLAN,
-          },
-        ],
-        history: [],
-      }),
+      String(input).endsWith('/drafts') ? json(DRAFTS) : String(input).endsWith('/auth/session') ? ANONYMOUS() : String(input).endsWith('/remediation') ? json(null) : json(DETAIL),
     )
     renderAt('/findings/3')
     expect(await screen.findByText(/Command injection/)).toBeInTheDocument()
@@ -250,6 +256,175 @@ describe('finding page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Copy issue' }))
     expect(writeText).toHaveBeenCalledWith(`${DRAFTS.issue.title}\n\n${DRAFTS.issue.body}`)
     expect(await screen.findByText('Issue copied')).toBeInTheDocument()
+  })
+})
+
+describe('status change', () => {
+  it('asks visitors to sign in instead of showing the form', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+      String(input).endsWith('/auth/session') ? ANONYMOUS() : String(input).endsWith('/drafts') ? json(DRAFTS) : String(input).endsWith('/remediation') ? json(null) : json(DETAIL),
+    )
+    renderAt('/findings/3')
+    const panel = within((await screen.findByRole('heading', { name: 'Status' })).closest('section') as HTMLElement)
+    expect(await panel.findByRole('link', { name: 'Sign in with GitHub' })).toHaveAttribute(
+      'href', '/api/v1/auth/login?next=%2Ffindings%2F3',
+    )
+    expect(panel.queryByRole('button', { name: 'Change status' })).toBeNull()
+    expect(screen.getAllByRole('link', { name: 'Sign in with GitHub' })).toHaveLength(3)
+  })
+
+  it('accepts a risk with reason and date and sends the CSRF token', async () => {
+    const calls: { url: string; init?: RequestInit }[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input)
+      calls.push({ url, init })
+      if (url.endsWith('/auth/session')) return SIGNED_IN('t0ken')
+      if (url.endsWith('/transitions')) return json({ state: 'accepted_risk', allowed_targets: [] })
+      if (url.endsWith('/remediation')) return json(null)
+      return url.endsWith('/drafts') ? json(DRAFTS) : json(DETAIL)
+    })
+    renderAt('/findings/3')
+    expect(await screen.findByText('Signed in as')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Accepted risk' }))
+    await userEvent.type(screen.getByLabelText('Reason'), 'Not reachable from outside')
+    const date = screen.getByLabelText(/Accept until/)
+    expect(date).toHaveAttribute('max')
+    await userEvent.type(date, '2027-01-31')
+    await userEvent.click(screen.getByRole('button', { name: 'Change status' }))
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith('/transitions'))).toBe(true))
+    const sent = calls.find((c) => c.url.endsWith('/transitions'))
+    expect(sent?.init?.method).toBe('POST')
+    expect((sent?.init?.headers as Record<string, string>)['X-CSRF-Token']).toBe('t0ken')
+    expect(JSON.parse(String(sent?.init?.body))).toEqual({
+      target: 'accepted_risk', reason: 'Not reachable from outside', expires_on: '2027-01-31',
+    })
+  })
+
+  it('explains a missing installation', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input)
+      if (url.endsWith('/auth/session')) return SIGNED_IN('t')
+      if (url.endsWith('/transitions')) {
+        return json({ status: 403, code: 'installation_required', detail: 'x' }, 403)
+      }
+      if (url.endsWith('/remediation')) return json(null)
+      return url.endsWith('/drafts') ? json(DRAFTS) : json(DETAIL)
+    })
+    renderAt('/findings/3')
+    await userEvent.click(await screen.findByRole('radio', { name: 'Triaged' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Change status' }))
+    expect(await screen.findByText(/Only the owner of this repository/)).toBeInTheDocument()
+  })
+})
+
+const REMEDIATION = {
+  id: 5,
+  finding_id: 3,
+  step: 'verified_on_branch',
+  package: 'lodash',
+  ecosystem: 'npm',
+  installed_version: '4.17.20',
+  target_version: '4.17.21',
+  major_update: false,
+  branch: 'gitv/fix-3-a1b2c3',
+  workflow_run_url: 'https://github.com/demo/npm/actions/runs/9',
+  pr_number: 12,
+  pr_url: 'https://github.com/demo/npm/pull/12',
+  head_sha: 'abc1234def',
+  validation: 'passed',
+  checks: [{ name: 'test', status: 'completed', conclusion: 'success', url: 'https://github.com/demo/npm/runs/1' }],
+  failure: null,
+  before_scan_id: 7,
+  branch_scan_id: 8,
+  after_scan_id: null,
+  created_at: '2026-12-17T10:00:00Z',
+  refreshed_at: '2026-12-17T10:01:00Z',
+  finished_at: null,
+  next_refresh_at: '2026-12-17T10:01:30Z',
+}
+
+describe('automatic update', () => {
+  it('starts the update with the CSRF token and shows progress', async () => {
+    const calls: { url: string; init?: RequestInit }[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      const url = String(input)
+      calls.push({ url, init })
+      if (url.endsWith('/auth/session')) return SIGNED_IN('t0ken')
+      if (url.endsWith('/remediation')) return json(null)
+      if (url.endsWith('/remediations')) return json({ ...REMEDIATION, step: 'dispatched', pr_number: null, pr_url: null, checks: [], validation: null, branch_scan_id: null, next_refresh_at: null }, 201)
+      return url.endsWith('/drafts') ? json(DRAFTS) : json(DETAIL)
+    })
+    renderAt('/findings/3')
+    await userEvent.click(await screen.findByRole('button', { name: 'Open update pull request' }))
+    const sent = calls.find((c) => c.url.endsWith('/remediations'))
+    expect((sent?.init?.headers as Record<string, string>)['X-CSRF-Token']).toBe('t0ken')
+    expect(JSON.parse(String(sent?.init?.body))).toEqual({ confirm_major: false })
+    expect(await screen.findByText('gitv/fix-3-a1b2c3')).toBeInTheDocument()
+    expect(screen.getByText(/Update workflow in your repository/)).toBeInTheDocument()
+  })
+
+  it('shows checks, the pull request link and "verified on branch"', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-17T10:01:10Z'))
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input)
+      if (url.endsWith('/auth/session')) return ANONYMOUS()
+      if (url.endsWith('/remediation')) return json(REMEDIATION)
+      return url.endsWith('/drafts') ? json(DRAFTS) : json(DETAIL)
+    })
+    renderAt('/findings/3')
+    expect(await screen.findByText(/Verified on branch/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '#12' })).toHaveAttribute('href', 'https://github.com/demo/npm/pull/12')
+    const checks = within(screen.getByRole('table', { name: /Checks at abc1234/ }))
+    expect(checks.getByRole('link', { name: 'test' })).toBeInTheDocument()
+    expect(checks.getByText('success')).toBeInTheDocument()
+    expect(screen.getByText(/Merged by you/).closest('li')).toHaveClass('fix-current')
+    vi.useRealTimers()
+  })
+
+  it('reads GitHub once when the page opens and explains a failed check', async () => {
+    let refreshes = 0
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input)
+      if (url.endsWith('/auth/session')) return SIGNED_IN('t')
+      if (url.endsWith('/remediation')) return json({ ...REMEDIATION, step: 'pull_request_open', next_refresh_at: null })
+      if (url.endsWith('/refresh')) {
+        refreshes += 1
+        return json({
+          ...REMEDIATION,
+          step: 'failed',
+          validation: 'failed',
+          checks: [{ name: 'unit', status: 'completed', conclusion: 'failure', url: 'https://github.com/demo/npm/runs/2' }],
+          failure: { code: 'checks_failed', detail: 'Checks failed: unit', url: 'https://github.com/demo/npm/runs/2' },
+          finished_at: '2026-12-17T10:02:00Z',
+          next_refresh_at: null,
+        })
+      }
+      return url.endsWith('/drafts') ? json(DRAFTS) : json(DETAIL)
+    })
+    renderAt('/findings/3')
+    expect(await screen.findByText('Checks failed: unit')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Details on GitHub' })).toHaveAttribute('href', 'https://github.com/demo/npm/runs/2')
+    expect(refreshes).toBe(1)
+    expect(screen.getByRole('button', { name: 'Try the update again' })).toBeInTheDocument()
+  })
+
+  it('needs a confirmation for a new major version', async () => {
+    const major = {
+      ...DETAIL,
+      occurrences: DETAIL.occurrences.map((o) => ({ ...o, plan: { ...o.plan, major_update: true, candidate: '5.0.0' } })),
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = String(input)
+      if (url.endsWith('/auth/session')) return SIGNED_IN('t')
+      if (url.endsWith('/remediation')) return json(null)
+      return url.endsWith('/drafts') ? json(DRAFTS) : json(major)
+    })
+    renderAt('/findings/3')
+    const button = await screen.findByRole('button', { name: 'Open update pull request' })
+    expect(button).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: /new major version/ }))
+    expect(button).toBeEnabled()
   })
 })
 
