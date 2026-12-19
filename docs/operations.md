@@ -128,6 +128,7 @@ Eine frühere Rotation ist belegt: das Neon-Passwort wurde in Phase 0 nach einer
 
 **9. Einmalige Umstellungen vor dem ersten Tag**
 
+0. GitHub App anlegen, installieren und bei Render eintragen: [`docs/github-app-setup.md`](github-app-setup.md).
 1. GHCR-Paket `gitv-platform` nach dem ersten Lauf von `deploy.yml` auf öffentlich stellen.
 2. Render: Dienst auf "Existing image" umstellen (bei einem Git-Dienst geht das nicht: neuen Web Service aus `ghcr.io/angelorogerson/gitv-platform:<tag>` anlegen, Variablen aus Abschnitt 2 übernehmen, alten Dienst löschen). Auto-Deploy aus.
 3. Deploy Hook kopieren und als `RENDER_DEPLOY_HOOK_URL` eintragen.
