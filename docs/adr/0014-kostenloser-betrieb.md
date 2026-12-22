@@ -32,7 +32,7 @@ Die öffentliche Instanz soll 0 Euro kosten, ohne Kreditkarte laufen und trotzde
 
 *Wie überprüft*
 
-`backend/tests/unit/test_deploy_workflow.py` (Aktionen per Commit gepinnt, Trivy per Digest, keine Ausdrücke im Shell-Code, Rechte je Job, Reihenfolge Prüfung vor Push und Rückrollen bei Fehler), `backend/tests/unit/test_smoke_and_tls.py` (Smoke-Test wartet auf den Kaltstart, erkennt fehlende Berichte). Offen: erster echter Lauf mit Tag und Freigabe.
+`backend/tests/unit/test_deploy_workflow.py` (Aktionen per Commit gepinnt, Trivy per Digest, keine Ausdrücke im Shell-Code, Rechte je Job, Reihenfolge Prüfung vor Push und Rückrollen bei Fehler), `backend/tests/unit/test_smoke_and_tls.py` (Smoke-Test wartet auf den Kaltstart, erkennt fehlende Berichte). Erster echter Lauf mit Tag und Freigabe: 22.12.2026, `v0.9.0`, grün (PROGRESS, AP-7.4).
 
 *Änderung 22.12.2026*
 
