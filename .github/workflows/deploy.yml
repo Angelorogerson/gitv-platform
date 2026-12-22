@@ -3,9 +3,13 @@
 # A tag v* builds the image once, scans it with Trivy (critical findings stop the run),
 # writes a CycloneDX SBOM, pushes the image to GHCR and attaches the SBOM to the release.
 # The deploy job waits for the approval of the environment "production", migrates Neon with
-# the owner role, lets Render pull exactly the scanned image (deploy hook with imgURL),
-# waits until /health reports the new version and runs the smoke test. If anything after
-# the hook fails, the previous tag's image is deployed again.
+# the owner role and lets Render deploy exactly the tagged commit (deploy hook with ref; the
+# Render service stays Git-backed with auto-deploy off, ADR-0014). Render builds that commit
+# with the same Dockerfile and digest-pinned base images, so the result is the scanned
+# source, not the byte-identical image. The job then waits until /health reports the new
+# version and runs the smoke test. If anything after the hook fails, the previous tag is
+# deployed again, but only when this release adds no migration: an older release cannot
+# start on a database that has a revision it does not know.
 #
 # Secrets (environment "production"): RENDER_DEPLOY_HOOK_URL, MIGRATE_DATABASE_URL.
 # Repository variable: PUBLIC_URL, e.g. https://gitv-platform.onrender.com (also used nightly).
@@ -124,13 +128,10 @@ jobs:
         env:
           GITV_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
         run: uv run alembic upgrade head
-      - name: Deploy the scanned image
+      - name: Deploy the tagged commit
         env:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-          DIGEST: ${{ needs.image.outputs.digest }}
-        run: |
-          image="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$IMAGE@$DIGEST")"
-          curl -fsS -o /dev/null -X POST "$HOOK&imgURL=$image"
+        run: curl -fsS -o /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"
       - name: Wait for the new version
         run: |
           for _ in $(seq 1 90); do
@@ -151,6 +152,11 @@ jobs:
             echo "::error::no earlier release to roll back to"
             exit 1
           fi
-          image="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$IMAGE:$previous")"
-          curl -fsS -o /dev/null -X POST "$HOOK&imgURL=$image"
-          echo "::warning::rolled back to $previous; migrations stay (they are additive, see docs/operations.md)"
+          added="$(git diff --name-only --diff-filter=A "$previous" "$GITHUB_SHA" -- migrations/versions)"
+          if [ -n "$added" ]; then
+            echo "::error::$GITHUB_REF_NAME adds migrations ($added); $previous cannot start on this database. Fix forward with a new tag."
+            exit 1
+          fi
+          sha="$(git rev-list -n 1 "$previous")"
+          curl -fsS -o /dev/null -X POST "$HOOK&ref=$sha"
+          echo "::warning::rolled back to $previous ($sha)"

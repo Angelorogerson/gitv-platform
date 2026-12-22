@@ -18,6 +18,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 *Geändert*
 
 - Zähler der Limits werden nach 48 Stunden gelöscht (OP-14).
+- Auslieferung per Commit des Tags statt per Image (Render-Dienst bleibt an Git gebunden), Basis-Images im Dockerfile per Digest, kein Rückrollen über neue Migrationen (ADR-0014).
+
+*Behoben*
+
+- `SET ROLE gitv_app` scheiterte auf Neon (Eigentümer ohne Superuser, PostgreSQL 16 und neuer); Migration 0006.
 
 *Bekannt*
 

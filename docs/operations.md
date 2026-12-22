@@ -14,7 +14,7 @@ flowchart LR
   T[Tag v*] --> A[GitHub Actions: deploy.yml]
   A -->|Image, SBOM| C[GHCR]
   A -->|Migration, Eigentümerrolle| N
-  A -->|Deploy Hook mit Image-Digest| R
+  A -->|Deploy Hook mit Commit des Tags| R
   A -->|Smoke-Test| R
   S[site.yml] --> P
   Q[nightly self-scan.yml] -->|Smoke-Test| R
@@ -65,16 +65,16 @@ Werte laut Planung 03 Abschnitt 9. Vor dem ersten Tag im eigenen Konto prüfen u
 2. Tag setzen und schieben: `git tag v0.9.0` und `git push origin v0.9.0`.
 3. `deploy.yml` baut das Image, prüft es mit Trivy (kritische Funde brechen ab), legt die SBOM an den Release und schiebt das Image nach GHCR.
 4. Freigabe im Reiter Actions (Environment `production`).
-5. Migration mit der Eigentümerrolle, dann Deploy Hook mit dem Digest des geprüften Images, Warten auf die neue Version unter `/health`, Smoke-Test.
-6. Scheitert ein Schritt nach dem Deploy Hook, rollt der Workflow das Image des vorherigen Tags aus.
+5. Migration mit der Eigentümerrolle, dann Deploy Hook mit `ref` gleich dem Commit des Tags: Render baut genau diesen Commit (gleiches Dockerfile, Basis-Images per Digest), wartet auf die neue Version unter `/health`, dann Smoke-Test.
+6. Scheitert ein Schritt nach dem Deploy Hook, liefert der Workflow den Commit des vorherigen Tags aus, aber nur, wenn der neue Tag keine Migration hinzufügt (siehe unten).
 
-Voraussetzung für Schritt 5: Der Render-Dienst bezieht sein Image aus GHCR ("Deploy an existing image", Image öffentlich), Auto-Deploy aus Git ist aus. Umstellung siehe Abschnitt 9.
+Voraussetzung: Der Render-Dienst bleibt an Git gebunden, Auto-Deploy ist aus (Abschnitt 9). Render baut selbst; ausgeliefert wird also der geprüfte Quellstand, nicht byte-genau das Image aus GHCR (ADR-0014).
 
-Migrationen müssen rückwärtsverträglich sein (nur hinzufügen: neue Tabellen, neue Spalten mit Standardwert). Dann läuft nach einem Rückrollen das alte Image auf dem neuen Schema. Eine Migration, die etwas entfernt, kommt frühestens eine Version nach dem Code, der es nicht mehr nutzt.
+Migrationen nur hinzufügend schreiben (neue Tabellen, neue Spalten mit Standardwert); eine Migration, die etwas entfernt, kommt frühestens eine Version nach dem Code, der es nicht mehr nutzt. Trotzdem startet eine ältere Version nicht auf einer Datenbank mit einer neueren Revision: `alembic upgrade head` beim Start kennt die Revision nicht und bricht ab. Deshalb rollt der Workflow nicht zurück, wenn der Tag Migrationen hinzufügt; dann wird vorwärts behoben (neuer Tag).
 
 **5. Rückrollen von Hand**
 
-1. Render, Dienst, Reiter Events: den letzten guten Deploy wählen, "Rollback". Oder den Deploy Hook mit `imgURL=ghcr.io/angelorogerson/gitv-platform:<vorheriger Tag>` aufrufen.
+1. Nur wenn seit dem letzten guten Stand keine Migration dazukam: Render, Dienst, Reiter Events, den letzten guten Deploy wählen, "Rollback". Sonst vorwärts beheben: Korrektur über einen Pull Request, neuer Tag.
 2. `python -m gitv.tools.smoke https://gitv-platform.onrender.com` (im Ordner `backend`, mit `uv run`).
 3. Ursache als Issue festhalten.
 
@@ -129,10 +129,10 @@ Eine frühere Rotation ist belegt: das Neon-Passwort wurde in Phase 0 nach einer
 **9. Einmalige Umstellungen vor dem ersten Tag**
 
 0. GitHub App anlegen, installieren und bei Render eintragen: [`docs/github-app-setup.md`](github-app-setup.md).
-1. GHCR-Paket `gitv-platform` nach dem ersten Lauf von `deploy.yml` auf öffentlich stellen.
-2. Render: Dienst auf "Existing image" umstellen (bei einem Git-Dienst geht das nicht: neuen Web Service aus `ghcr.io/angelorogerson/gitv-platform:<tag>` anlegen, Variablen aus Abschnitt 2 übernehmen, alten Dienst löschen). Auto-Deploy aus.
-3. Deploy Hook kopieren und als `RENDER_DEPLOY_HOOK_URL` eintragen.
-4. Environment `production` mit dir als Reviewer anlegen, Secrets und Variable aus Abschnitt 2 eintragen.
+1. Render, Dienst `gitv-platform`, Settings: "Auto-Deploy" auf "No" (sonst liefert jeder Merge nach `main` ungeprüft aus). Der Dienst bleibt an Git gebunden.
+2. Render, Settings, "Deploy Hook" kopieren.
+3. GitHub, Repository, Settings, Environments, "New environment" `production`: "Required reviewers" mit dir; Secrets `RENDER_DEPLOY_HOOK_URL` (der Hook) und `MIGRATE_DATABASE_URL` (dieselbe URL wie `GITV_DATABASE_URL` bei Render, Eigentümerrolle).
+4. GitHub, Settings, Secrets and variables, Actions, Reiter Variables: `PUBLIC_URL` = `https://gitv-platform.onrender.com`.
 5. Cloudflare Pages: Projekt `gitv` (Direct Upload) anlegen, Token und Konto-ID als Secrets eintragen, Impressum und Datenschutz ausfüllen (OP-3).
 
 **10. Aufbewahrung und Löschung (OP-14)**

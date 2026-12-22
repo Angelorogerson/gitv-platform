@@ -57,11 +57,29 @@ def test_deploy_order_scan_before_push_and_rollback_on_failure() -> None:
     deploy = _load("deploy.yml")["jobs"]["deploy"]["steps"]
     names = [s.get("name") for s in deploy]
     assert names.index("Migrate (owner role; the app itself runs as gitv_app)") < names.index(
-        "Deploy the scanned image"
+        "Deploy the tagged commit"
     )
     assert names[-2:] == ["Smoke test", "Roll back to the previous release"]
     assert deploy[-1]["if"] == "failure()"
+
+
+def test_deploy_by_commit_and_no_rollback_over_new_migrations() -> None:
+    """ADR-0014: the Render service stays Git-backed and deploys exactly the tagged commit."""
+    steps = {s.get("name"): s for s in _load("deploy.yml")["jobs"]["deploy"]["steps"]}
+    assert '"$HOOK&ref=$GITHUB_SHA"' in steps["Deploy the tagged commit"]["run"]
+    rollback = steps["Roll back to the previous release"]["run"]
+    assert "--diff-filter=A" in rollback and "migrations/versions" in rollback
+    assert rollback.index("exit 1", rollback.index("--diff-filter=A")) < rollback.index('ref=$sha"')
+    assert "imgURL" not in (WORKFLOWS / "deploy.yml").read_text(encoding="utf-8")
     trivy = next(
         s for s in _load("deploy.yml")["jobs"]["image"]["steps"] if "Trivy" in s.get("name", "")
     )
     assert "--exit-code 1" in trivy["run"] and "--severity CRITICAL" in trivy["run"]
+
+
+def test_base_images_pinned_by_digest() -> None:
+    """ADR-0014: CI and Render build the tagged commit from the same base images."""
+    dockerfile = (WORKFLOWS.parents[1] / "Dockerfile").read_text(encoding="utf-8")
+    bases = [line.split()[1] for line in dockerfile.splitlines() if line.startswith("FROM ")]
+    assert len(bases) == 4
+    assert all(re.search(r"@sha256:[0-9a-f]{64}$", base) for base in bases)
