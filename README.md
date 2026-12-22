@@ -59,7 +59,7 @@ GitV ist ein Lern- und Nachweisprojekt. Für den Produktiveinsatz gibt es ausger
 | Vergleich mit OSV-Scanner, Demo-Repo npm (52 Pakete) | 21 von 21 Kennungen gleich, keine Abweichung | 12.12.2026 |
 | Vergleich mit OSV-Scanner, Demo-Repo Python (16 Pakete) | 33 von 33 Kennungen gleich, keine Abweichung | 12.12.2026 |
 | Scan von `facebook/create-react-app` (2.103 Pakete) | 26,1 s (Ziel unter 60 s bei 1.500 Paketen) | 12.12.2026 |
-| Automatische Tests | 687 Backend (Unit, Integration mit PostgreSQL, API, Schemathesis), 31 Frontend, 2 End-to-End | 22.12.2026 |
+| Automatische Tests | 689 Backend (Unit, Integration mit PostgreSQL, API, Schemathesis), 31 Frontend, 2 End-to-End | 22.12.2026 |
 | Dauer der CI | etwa 1 min (Prüfungen), 1,5 min (End-to-End) | 17.12.2026 |
 | Kaltstart der Demo | 28,8 s bis zur ersten Antwort | 17.12.2026 |
 | Speicher beim Scan | Messung offen (`backend/scripts/measure_memory.py`, Ziel unter 400 MB) | – |
@@ -107,7 +107,7 @@ Mit echten Diensten (GitHub ohne Token: 60 Anfragen je Stunde): `docker compose 
 
 **Betrieb**
 
-Render Free (Anwendung), Neon Free (Datenbank, AWS Frankfurt), Cloudflare Pages (Projektseite), GitHub Actions und GHCR. Kosten: 0 Euro, keine Kreditkarte. Ein Tag `v*` baut das Image einmal, prüft es mit Trivy, erzeugt eine SBOM und liefert nach Freigabe genau dieses Image aus; scheitert der Smoke-Test, wird zurückgerollt. Kaltstart etwa 30 Sekunden. Details, Grenzen und Ausweichplan: [`docs/operations.md`](docs/operations.md), ADR-0014.
+Render Free (Anwendung), Neon Free (Datenbank, AWS Frankfurt), Cloudflare Pages (Projektseite), GitHub Actions und GHCR. Kosten: 0 Euro, keine Kreditkarte. Ein Tag `v*` baut das Image, prüft es mit Trivy, erzeugt eine SBOM und liefert nach Freigabe genau diesen Commit aus; scheitert der Smoke-Test, wird zurückgerollt, sofern keine neue Migration dazukam. Kaltstart etwa 30 Sekunden. Details, Grenzen und Ausweichplan: [`docs/operations.md`](docs/operations.md), ADR-0014.
 
 **Tests ausführen**
 
