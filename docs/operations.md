@@ -134,7 +134,7 @@ Eine frühere Rotation ist belegt: das Neon-Passwort wurde in Phase 0 nach einer
 3. GitHub, Repository, Settings, Environments, "New environment" `production`: "Required reviewers" mit dir; Secrets `RENDER_DEPLOY_HOOK_URL` (der Hook) und `MIGRATE_DATABASE_URL` (dieselbe URL wie `GITV_DATABASE_URL` bei Render, Eigentümerrolle).
 4. GitHub, Settings, Secrets and variables, Actions, Reiter Variables: `PUBLIC_URL` = `https://gitv-platform.onrender.com`.
 5. Nach dem ersten Lauf von `deploy.yml`: Paket `gitv-platform` bei GitHub, Package settings, "Manage Actions access": Repository `gitv-platform` mit Rolle Write; Sichtbarkeit Public. Ohne den Zugriff scheitert der Push mit `denied`.
-5. Cloudflare Pages: Projekt `gitv` (Direct Upload) anlegen, Token und Konto-ID als Secrets eintragen, Impressum und Datenschutz ausfüllen (OP-3).
+6. Cloudflare Pages: Projekt `gitv` (Direct Upload) anlegen, Token und Konto-ID als Secrets eintragen, Impressum und Datenschutz ausfüllen (OP-3).
 
 **10. Aufbewahrung und Löschung (OP-14)**
 
