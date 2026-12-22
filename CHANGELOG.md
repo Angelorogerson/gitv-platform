@@ -2,7 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Kennungen (AP, FR, ADR) verweisen auf die Planung und `docs/`.
 
-**[Unreleased] – Phasen 5 bis 8, geplant als 0.6.0 bis 1.0.0**
+**[Unreleased]**
+
+**[0.9.0] – 2026-12-22 – Phasen 5 bis 8**
+
+Erste Auslieferung über `deploy.yml`. Die Versionen 0.6.0 bis 0.8.0 wurden nicht einzeln getaggt; ihr Inhalt steht hier. 1.0.0 folgt nach Video und Abschluss der offenen Prüfungen.
 
 *Hinzugefügt*
 
