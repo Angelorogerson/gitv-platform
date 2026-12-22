@@ -1,6 +1,6 @@
 **ADR-0013: GitHub App statt persönlichem Token, Rechte je Aufruf**
 
-Status: Vorschlag, 17.12.2026. Wird mit dem Anlegen der App (AP-6.1) und der Probe (AP-6.2) angenommen; OP-5.
+Status: angenommen, 22.12.2026 (Vorschlag vom 17.12.2026). Die App wurde mit genau diesen Rechten angelegt; die Probe in `gitv-demo-npm` (AP-6.2) lief von Auslösen bis behoben ohne weiteres Recht; OP-5.
 
 *Kontext*
 
