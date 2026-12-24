@@ -4,6 +4,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 **[Unreleased]**
 
+*Geprüft*
+
+- Passiver ZAP-Lauf gegen die Live-Instanz: 0 FAIL, zwei informative Warnungen, begründet in `docs/security-review.md` (AP-7.7).
+
 *Hinzugefügt*
 
 - README: Bildfolge der echten Probe vom 22.12.2026 und Messwerte zu Speicher, Behebungsdauer, Observatory und Frischstart (AP-8.1).

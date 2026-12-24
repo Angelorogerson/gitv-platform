@@ -74,6 +74,7 @@ GitV ist ein Lern- und Nachweisprojekt. Für den Produktiveinsatz gibt es ausger
 | Speicher beim Scan | höchstens 84 MiB (Image 0.9.0, Scan mit 369 Paketen; Ziel unter 400 MB, Render Free hat 512 MB) | 22.12.2026 |
 | Behebung mit echter App, `gitv-demo-npm` | 13 min vom Klick bis Fixed (Pull Request, CI, Merge, zwei Prüfscans) | 22.12.2026 |
 | Mozilla HTTP Observatory, Live-Instanz | A+ (125 Punkte, 12 von 12 Tests) | 22.12.2026 |
+| ZAP Baseline (passiv), Live-Instanz | 0 FAIL, 2 informative Warnungen, 60 PASS | 24.12.2026 |
 | Frischstart in leerem Ordner (`scripts/fresh-start.sh`) | klonen, drei Befehle, Smoke-Test grün | 22.12.2026 |
 
 Details: [`docs/comparison-osv-scanner.md`](docs/comparison-osv-scanner.md).
@@ -148,7 +149,7 @@ Der Code entsteht mit KI-Unterstützung (Claude). Umfang, Fachregeln, Abnahmekri
 
 GitV scans the lockfiles of a public GitHub repository (npm `package-lock.json`, Python `uv.lock`, pinned `requirements.txt`) at one commit, matches every package against OSV and ranks the findings P1 to P4 by open rules, each with its reason. With the GitV GitHub App installed, it runs an update workflow in the target repository, opens the pull request, reads the CI checks and rescans the branch; a finding becomes *Fixed* only after green checks, a clean branch scan and a clean scan of the default branch after the merge. Every step lands in a hash-chained audit trail, and reports are byte-stable JSON (with schema) or Markdown.
 
-It is a learning and portfolio project, built with AI assistance (Claude) against written rules and acceptance criteria, compared against OSV-Scanner with no differences on the demo repositories. It runs for free on Render, Neon and Cloudflare Pages, deployed from a tag through Trivy, an SBOM, an approval and a smoke test with rollback. Try it offline with `docker compose --profile demo up --build`. The screenshots above show a real run on 22 Dec 2026: from click to *Fixed* in 13 minutes. Peak memory 84 MiB, Mozilla Observatory A+.
+It is a learning and portfolio project, built with AI assistance (Claude) against written rules and acceptance criteria, compared against OSV-Scanner with no differences on the demo repositories. It runs for free on Render, Neon and Cloudflare Pages, deployed from a tag through Trivy, an SBOM, an approval and a smoke test with rollback. Try it offline with `docker compose --profile demo up --build`. The screenshots above show a real run on 22 Dec 2026: from click to *Fixed* in 13 minutes. Peak memory 84 MiB, Mozilla Observatory A+, ZAP baseline without failures.
 
 **Lizenz**
 
