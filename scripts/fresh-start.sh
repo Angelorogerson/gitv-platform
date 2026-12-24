@@ -8,6 +8,10 @@ source="${1:-https://github.com/Angelorogerson/gitv-platform.git}"
 branch="${2:-main}"
 work="$(mktemp -d)"
 port="${GITV_APP_PORT:-8000}"
+# Own project name: "down -v" below must never touch the volumes of a local checkout
+# (that project is called gitv-platform as well).
+export COMPOSE_PROJECT_NAME="gitv-fresh-$$"
+export GITV_POSTGRES_PORT="${GITV_POSTGRES_PORT:-15432}"
 cleanup() {
   (cd "$work/gitv-platform" 2>/dev/null && docker compose --profile demo down -v >/dev/null 2>&1) || true
   rm -rf "$work"

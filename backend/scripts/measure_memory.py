@@ -89,7 +89,7 @@ def main() -> None:
     try:
         _docker("network", "create", network)
         _docker(
-            "run", "-d", "--name", db, "--network", network,
+            "run", "-d", "--name", db, "--network", network, "--network-alias", "db",
             "-e", "POSTGRES_PASSWORD=measure", "-e", "POSTGRES_DB=gitv", "postgres:17",
         )  # fmt: skip
         time.sleep(4)
@@ -97,7 +97,8 @@ def main() -> None:
             "run", "-d", "--name", app, "--network", network, "-p", f"127.0.0.1:{args.port}:8000",
             "-v", f"{repos}:/repos:ro",
             "-e", "GITV_ENVIRONMENT=development", "-e", "GITV_FAKE_REPOS_DIR=/repos",
-            "-e", f"GITV_DATABASE_URL=postgresql+psycopg://postgres:measure@{db}:5432/gitv",
+            # Host "db" counts as local, so the TLS rule (AP-7.3) allows plain text in this network.
+            "-e", "GITV_DATABASE_URL=postgresql+psycopg://postgres:measure@db:5432/gitv",
             args.image,
         )  # fmt: skip
         deadline = time.monotonic() + 90
@@ -107,7 +108,13 @@ def main() -> None:
                 break
             except OSError:
                 if time.monotonic() > deadline:
-                    raise SystemExit(_docker("logs", app, check=False)) from None
+                    logs = subprocess.run(  # noqa: S603
+                        ["docker", "logs", "--tail", "40", app],  # noqa: S607
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    raise SystemExit("app not ready:\n" + logs.stdout + logs.stderr) from None
                 time.sleep(1)
         idle = _mib(_docker("stats", "--no-stream", "--format", "{{.MemUsage}}", app))
         scan = _post(f"{base}/api/v1/scans", {"url": "https://github.com/measure/big"})

@@ -4,6 +4,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 **[Unreleased]**
 
+*Hinzugefügt*
+
+- README: Bildfolge der echten Probe vom 22.12.2026 und Messwerte zu Speicher, Behebungsdauer, Observatory und Frischstart (AP-8.1).
+- Bedrohungsmodell Fassung 1.0 mit Auslieferung und Betrieb (T-20 bis T-25, AP-6.7); Prüfung der Live-Instanz um 0.9.0 und Observatory A+ ergänzt (AP-7.7).
+
+*Behoben*
+
+- `scripts/fresh-start.sh` nutzt einen eigenen Compose-Projektnamen; vorher hätte das Aufräumen das Datenbank-Volume eines lokalen Checkouts gelöscht.
+- `backend/scripts/measure_memory.py` erreicht die Datenbank wieder (Host `db`, TLS-Pflicht) und zeigt bei einem Fehlstart die Container-Logs.
+
 **[0.9.0] – 2026-12-22 – Phasen 5 bis 8**
 
 Erste Auslieferung über `deploy.yml`. Die Versionen 0.6.0 bis 0.8.0 wurden nicht einzeln getaggt; ihr Inhalt steht hier. 1.0.0 folgt nach Video und Abschluss der offenen Prüfungen.
