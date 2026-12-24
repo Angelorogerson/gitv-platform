@@ -68,5 +68,5 @@ Stand 22.12.2026, Fassung 1.0 (Entwurf 17.12.2026 für Phase 6, ergänzt um Ausl
 - Erledigt 22.12.2026: Probe mit echter App und gekürzten Rechten (AP-6.2).
 - Erledigt 22.12.2026: Kopfzeilen gegen 0.9.0 und Mozilla Observatory, Note A+ (`docs/security-review.md`).
 - Offen: Rotation des App-Schlüssels einmal durchführen (SEC-19, AP-7.6; T-11 danach umgesetzt).
-- Offen: passiver ZAP-Lauf vor der öffentlichen Demo (AP-7.7).
+- Erledigt 24.12.2026: passiver ZAP-Lauf, 0 FAIL, zwei informative Warnungen (`docs/security-review.md`).
 - Offen: nächtlicher Lauf `self-scan.yml`; er wird übersprungen, bis die Repository-Variable `PUBLIC_URL` gesetzt ist.
