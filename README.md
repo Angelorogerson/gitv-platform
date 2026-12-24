@@ -68,7 +68,7 @@ GitV ist ein Lern- und Nachweisprojekt. Für den Produktiveinsatz gibt es ausger
 | Vergleich mit OSV-Scanner, Demo-Repo npm (52 Pakete) | 21 von 21 Kennungen gleich, keine Abweichung | 12.12.2026 |
 | Vergleich mit OSV-Scanner, Demo-Repo Python (16 Pakete) | 33 von 33 Kennungen gleich, keine Abweichung | 12.12.2026 |
 | Scan von `facebook/create-react-app` (2.103 Pakete) | 26,1 s (Ziel unter 60 s bei 1.500 Paketen) | 12.12.2026 |
-| Automatische Tests | 689 Backend (Unit, Integration mit PostgreSQL, API, Schemathesis), 31 Frontend, 2 End-to-End | 22.12.2026 |
+| Automatische Tests | 697 Backend (Unit, Integration mit PostgreSQL, API, Schemathesis), 31 Frontend, 2 End-to-End | 24.12.2026 |
 | Dauer der CI | etwa 1 min (Prüfungen), 1,5 min (End-to-End) | 17.12.2026 |
 | Kaltstart der Demo | 28,8 s bis zur ersten Antwort | 17.12.2026 |
 | Speicher beim Scan | höchstens 84 MiB (Image 0.9.0, Scan mit 369 Paketen; Ziel unter 400 MB, Render Free hat 512 MB) | 22.12.2026 |

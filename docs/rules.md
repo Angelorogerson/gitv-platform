@@ -134,7 +134,7 @@ Anzeige zum ersten Beispiel:
 | Change Proposed | Validation Running | System liest Checks zum PR-Commit | – |
 | Validation Running | Fixed | System, Regel FR-CV-05 | Nachweise |
 | Validation Running | Remediation Planned | System, Prüfung fehlgeschlagen | Grund aus FR-CV-04 |
-| Change Proposed | Remediation Planned | PR ohne Merge geschlossen | – |
+| Change Proposed, Validation Running | Remediation Planned | System, PR ohne Merge geschlossen | – (Validation Running ergänzt mit OP-22, 24.12.2026) |
 | jeder außer Fixed | Fixed | System, Fund im Scan des Standard-Branches verschwunden | Vermerk "nicht durch CI bestätigt" |
 | Fixed, False Positive | Open | System, Fund taucht wieder auf | – |
 | Accepted Risk | Open | System, Ablaufdatum erreicht oder Schweregrad gestiegen | – |
@@ -151,7 +151,7 @@ Anzeige zum ersten Beispiel:
 - FR-CV-01: GitV stößt im Ziel-Repository den Workflow `gitv-remediate.yml` mit Paket, Zielversion und Branchnamen `gitv/fix-{kurzkennung}` an. Der Workflow führt das Update mit dem Paketmanager aus und schiebt den Branch. GitV öffnet danach den Pull Request über die GitHub App, damit die normalen CI-Workflows starten (ein vom Workflow selbst mit dem Standard-Token geöffneter Pull Request startet keine weiteren Workflows).
 - FR-CV-02: Zum Kopf-Commit des Pull Requests werden die Check-Ergebnisse gelesen. Abgefragt wird beim Öffnen der Seite und auf Knopfdruck, höchstens einmal je 30 Sekunden.
 - FR-CV-03 (Bewertung): `passed`, wenn mindestens ein Check vorhanden ist, alle abgeschlossen sind und jeder mit `success`, `neutral` oder `skipped` endet. `failed`, sobald einer mit `failure`, `timed_out`, `cancelled` oder `action_required` endet. Sonst `pending`. Gibt es nach 10 Minuten keinen Check: `no_checks`, gilt als nicht bestanden.
-- FR-CV-04: Bei `failed` oder `no_checks` geht der Fund zurück auf Remediation Planned; gespeichert werden Namen und Links der fehlgeschlagenen Checks.
+- FR-CV-04: Bei `failed` oder `no_checks` geht der Fund zurück auf Remediation Planned; gespeichert werden Namen und Links der fehlgeschlagenen Checks. Ergänzt mit OP-22 (24.12.2026): ebenso, wenn ein Prüfscan des Branches oder des Standard-Branches den Fund weiter enthält (Grund `not_resolved`) oder nicht abgeschlossen wird (Grund `scan_failed`). Damit endet kein Versuch mehr mit einem Fund in Validation Running.
 - FR-CV-05 (Fixed): Ein Fund wird Fixed, wenn alle drei Bedingungen gelten: Bewertung `passed` am Kopf-Commit; ein Scan dieses Commits enthält den Fund nicht mehr; der Pull Request ist gemergt und ein Scan des Standard-Branches bestätigt das. Vor dem Merge heißt der Zwischenstand in der Anzeige "verified on branch".
 - FR-CV-06 (Vorher-Nachher): verglichen werden der Scan vor der Änderung und der Scan nach dem Merge: behobene, neue und unveränderte Funde, geänderte Pakete mit alter und neuer Version. Neue Funde durch das Update werden hervorgehoben und verhindern Fixed nicht, erscheinen aber im Bericht.
 - FR-CV-07: "Fixed" bedeutet "vom Scan nicht mehr gemeldet und Pflichtprüfungen grün". Der Satz steht in Oberfläche und Bericht.

@@ -40,7 +40,12 @@ TABLE: list[tuple[set[State], Event, set[Actor], State]] = [
     ({S.CHANGE_PROPOSED}, E.CHECKS_STARTED, {SYS}, S.VALIDATION_RUNNING),
     ({S.VALIDATION_RUNNING}, E.VERIFIED, {SYS}, S.FIXED),
     ({S.VALIDATION_RUNNING}, E.VALIDATION_FAILED, {SYS}, S.REMEDIATION_PLANNED),
-    ({S.CHANGE_PROPOSED}, E.PULL_REQUEST_CLOSED, {SYS}, S.REMEDIATION_PLANNED),
+    (
+        {S.CHANGE_PROPOSED, S.VALIDATION_RUNNING},
+        E.PULL_REQUEST_CLOSED,
+        {SYS},
+        S.REMEDIATION_PLANNED,
+    ),  # OP-22
     (ALL - {S.FIXED}, E.GONE_FROM_DEFAULT_BRANCH, {SYS}, S.FIXED),
     ({S.FIXED, S.FALSE_POSITIVE}, E.REAPPEARED, {SYS}, S.OPEN),
     ({S.ACCEPTED_RISK}, E.RISK_EXPIRED, {SYS}, S.OPEN),
@@ -207,3 +212,21 @@ def test_any_sequence_of_events_keeps_a_valid_state(
             assert "evidence" in result.data or result.data.get("note") == NOT_CONFIRMED_BY_CI
         state = result.new_state
         assert state in State
+
+
+@pytest.mark.parametrize("failure", list(ValidationFailure))
+def test_op_22_every_failure_reason_is_recorded(failure: ValidationFailure) -> None:
+    """FR-CV-04 with OP-22: not_resolved and scan_failed go back to planned like failed checks."""
+    ctx = Context(actor=SYS, today=TODAY, failure=failure)
+    result = transition(S.VALIDATION_RUNNING, E.VALIDATION_FAILED, ctx)
+    assert result.new_state is S.REMEDIATION_PLANNED
+    assert result.data["failure"] == failure.value
+
+
+def test_op_22_failure_reasons() -> None:
+    assert {f.value for f in ValidationFailure} == {
+        "failed",
+        "no_checks",
+        "not_resolved",
+        "scan_failed",
+    }

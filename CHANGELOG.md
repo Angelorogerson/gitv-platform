@@ -4,6 +4,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 **[Unreleased]**
 
+*Geändert*
+
+- FR-RW-02 und FR-CV-04 nach OP-22: Endet ein automatisches Update, während der Fund in Validation Running steht (Pull Request ohne Merge geschlossen, Fund in einem Prüfscan noch vorhanden, Prüfscan gescheitert), geht der Fund mit Grund zurück auf Remediation Planned; ein neuer Versuch ist möglich (B-19).
+
 *Geprüft*
 
 - Passiver ZAP-Lauf gegen die Live-Instanz: 0 FAIL, zwei informative Warnungen, begründet in `docs/security-review.md` (AP-7.7).
@@ -44,7 +48,7 @@ Erste Auslieferung über `deploy.yml`. Die Versionen 0.6.0 bis 0.8.0 wurden nich
 
 *Bekannt*
 
-- Validation Running hat keinen Ausweg, wenn der Pull Request geschlossen wird oder der Fund bleibt (B-19, OP-22).
+- Validation Running hat keinen Ausweg, wenn der Pull Request geschlossen wird oder der Fund bleibt (B-19, OP-22). Behoben in [Unreleased].
 
 **[0.5.0] – 2026-12-12**
 

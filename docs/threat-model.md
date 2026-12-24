@@ -59,7 +59,6 @@ Stand 22.12.2026, Fassung 1.0 (Entwurf 17.12.2026 für Phase 6, ergänzt um Ausl
 
 - Ein bösartiges Paket in der Zielversion: GitV prüft nur bekannte Meldungen. Der Pull Request macht die Änderung sichtbar; die Entscheidung bleibt beim Eigentümer.
 - Wer Schreibrecht im Ziel-Repository hat, kann Checks und Branch beeinflussen. GitV vertraut dem Repository so weit wie dessen eigene CI.
-- Validation Running ohne Ausweg (B-19): kein Sicherheitsproblem, aber ein Fund kann hängen bleiben, bis OP-22 entschieden ist.
 - Die Attrappen (`GITV_FAKE_LOGIN`) melden jeden an; in Produktion verweigert die App den Start damit.
 - Render setzt `x-render-origin-server: uvicorn`; verrät nur den Server-Typ und ist nicht abstellbar (`docs/security-review.md`).
 
