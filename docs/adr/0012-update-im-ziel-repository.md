@@ -19,7 +19,7 @@ GitV soll für eine direkte Abhängigkeit einen Pull Request mit dem Update öff
 - Wer GitV schreiben lassen will, muss die Datei einmal in sein Repository legen (Anleitung `docs/setup-own-repository.md`). Fehlt sie, meldet GitV `workflow_missing`.
 - Das Update läuft mit den Rechten des Workflows im Ziel-Repository (`contents: write`), nicht mit denen von GitV. Ohne Skripte des Pakets läuft dabei kein fremder Code.
 - `--save-exact` schreibt bei npm eine feste Version ins Manifest, auch wenn vorher ein Bereich stand.
-- Ein Fund im Zustand Validation Running hat keinen Ausweg, wenn der Pull Request geschlossen wird oder der Scan des Branches den Fund weiter enthält (B-19, OP-22).
+- Endet ein Versuch, während der Fund in Validation Running steht (Pull Request ohne Merge geschlossen, Fund in einem Prüfscan noch vorhanden, Prüfscan gescheitert), geht der Fund mit Grund zurück auf Remediation Planned; ein neuer Versuch ist möglich. Bis 24.12.2026 blieb er dort stehen (B-19, entschieden mit OP-22).
 
 *Wie überprüft*
 

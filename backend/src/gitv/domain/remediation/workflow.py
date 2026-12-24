@@ -44,10 +44,12 @@ class Measure(StrEnum):
 
 
 class ValidationFailure(StrEnum):
-    """Assessments that send a finding back to Remediation Planned (FR-CV-03, FR-CV-04)."""
+    """Reasons that send a finding back to Remediation Planned (FR-CV-03, FR-CV-04, OP-22)."""
 
     FAILED = "failed"
     NO_CHECKS = "no_checks"
+    NOT_RESOLVED = "not_resolved"  # OP-22: a scan of the branch or default branch still has it
+    SCAN_FAILED = "scan_failed"  # OP-22: the verification scan did not complete
 
 
 class Event(StrEnum):
@@ -205,7 +207,9 @@ RULES: dict[Event, Rule] = {
     Event.VALIDATION_FAILED: Rule(
         frozenset({S.VALIDATION_RUNNING}), S.REMEDIATION_PLANNED, SYSTEM, _failure
     ),
-    Event.PULL_REQUEST_CLOSED: Rule(frozenset({S.CHANGE_PROPOSED}), S.REMEDIATION_PLANNED, SYSTEM),
+    Event.PULL_REQUEST_CLOSED: Rule(  # OP-22: also from Validation Running
+        frozenset({S.CHANGE_PROPOSED, S.VALIDATION_RUNNING}), S.REMEDIATION_PLANNED, SYSTEM
+    ),
     Event.GONE_FROM_DEFAULT_BRANCH: Rule(
         frozenset(State) - {S.FIXED}, S.FIXED, SYSTEM, _not_confirmed
     ),

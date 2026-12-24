@@ -54,7 +54,7 @@ sequenceDiagram
 
 *Lücke im Plan*
 
-B-19: Validation Running hat keinen Ausweg, wenn der Pull Request ohne Merge geschlossen wird oder der Scan den Fund weiter enthält. FR-RW-02 kennt dafür keinen Übergang; der Versuch endet, der Fund bleibt stehen. Vorschlag in OP-22.
+B-19: Validation Running hat keinen Ausweg, wenn der Pull Request ohne Merge geschlossen wird oder der Scan den Fund weiter enthält. FR-RW-02 kennt dafür keinen Übergang; der Versuch endet, der Fund bleibt stehen. Vorschlag in OP-22. Entschieden 24.12.2026 (Option A): Der Fund geht zurück auf Remediation Planned, beim geschlossenen Pull Request mit `pull_request_closed`, sonst mit `validation_failed` und Grund `not_resolved` oder `scan_failed` (`_back_to_planned` in `remediation_service.py`; Tests `test_op_22_*`).
 
 *Wie getestet*
 

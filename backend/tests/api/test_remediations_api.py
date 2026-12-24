@@ -205,6 +205,71 @@ async def test_closed_pull_request_goes_back_to_planned(api: Api, clock: FixedCl
     assert (await _state(api, finding_id))["state"] == "remediation_planned"
 
 
+async def test_op_22_closed_pull_request_during_validation_goes_back_to_planned(
+    api: Api, clock: FixedClock
+) -> None:
+    """OP-22 (B-19): Validation Running -> Remediation Planned when the PR is closed unmerged."""
+    finding_id = await _finding(api, "lodash")
+    api.writer.checks = (CheckResult("unit", "in_progress", None, "https://github.invalid/c/1"),)
+    csrf = await api.sign_in()
+    remediation = (await _start(api, finding_id, csrf)).json()
+    await _refresh(api, remediation["id"], csrf, clock)
+    assert (await _state(api, finding_id))["state"] == "validation_running"
+    api.writer.close(101)
+    result = await _refresh(api, remediation["id"], csrf, clock)
+    assert result["step"] == "closed"
+    detail = await _state(api, finding_id)
+    assert detail["state"] == "remediation_planned"
+    changes = [h for h in detail["history"] if h["type"] == "state_changed"]
+    assert changes[-1]["refs"]["event"] == "pull_request_closed"
+    again = await _start(api, finding_id, csrf)  # no dead end: a new attempt is possible
+    assert again.status_code == 201
+
+
+async def test_op_22_finding_still_on_branch_goes_back_to_planned(
+    api: Api, clock: FixedClock
+) -> None:
+    """OP-22: green checks, but the scan of the PR commit still contains the finding."""
+    finding_id = await _finding(api, "lodash")  # no on_dispatch: the update changes nothing
+    csrf = await api.sign_in()
+    remediation = (await _start(api, finding_id, csrf)).json()
+    await _refresh(api, remediation["id"], csrf, clock)
+    await api.worker.run_once()  # scan of the pull request commit
+    result = await _refresh(api, remediation["id"], csrf, clock)
+    assert (result["step"], result["failure"]["code"]) == ("failed", "not_resolved_on_branch")
+    detail = await _state(api, finding_id)
+    assert detail["state"] == "remediation_planned"
+    last = [h for h in detail["history"] if h["type"] == "state_changed"][-1]
+    assert (last["refs"]["event"], last["refs"]["failure"]) == ("validation_failed", "not_resolved")
+    assert (await _start(api, finding_id, csrf)).status_code == 201
+
+
+async def test_op_22_finding_still_on_default_branch_goes_back_to_planned(
+    api: Api, clock: FixedClock
+) -> None:
+    """OP-22: branch clean and merged, but the default branch still contains the finding."""
+    finding_id = await _finding(api, "lodash")
+    lockfile = api.folder / "demo" / "npm" / "package-lock.json"
+    original = lockfile.read_text()
+    _remove_lodash(api)
+    csrf = await api.sign_in()
+    remediation = (await _start(api, finding_id, csrf)).json()
+    await _refresh(api, remediation["id"], csrf, clock)
+    await api.worker.run_once()  # scan of the pull request commit, without lodash
+    on_branch = await _refresh(api, remediation["id"], csrf, clock)
+    assert on_branch["step"] == "verified_on_branch"
+    lockfile.write_text(original)  # someone brings lodash back on the default branch
+    api.writer.merge(101)
+    await _refresh(api, remediation["id"], csrf, clock)
+    await api.worker.run_once()  # scan of the default branch after the merge
+    result = await _refresh(api, remediation["id"], csrf, clock)
+    assert (result["step"], result["failure"]["code"]) == ("failed", "not_resolved_on_default")
+    detail = await _state(api, finding_id)
+    assert detail["state"] == "remediation_planned"
+    last = [h for h in detail["history"] if h["type"] == "state_changed"][-1]
+    assert (last["refs"]["event"], last["refs"]["failure"]) == ("validation_failed", "not_resolved")
+
+
 async def test_failed_workflow_run_is_reported_with_link(api: Api, clock: FixedClock) -> None:
     finding_id = await _finding(api, "lodash")
     api.writer.run_conclusion = "failure"

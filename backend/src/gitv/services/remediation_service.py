@@ -11,9 +11,10 @@ Steps of one attempt (``remediations.step``):
 5. ``merged``: the pull request is merged; a scan of the default branch is requested.
 6. ``fixed``: that scan confirms it (condition 3); the finding becomes Fixed with evidence.
 
-``failed`` and ``closed`` end an attempt early. Each refresh moves as far as the facts allow,
-so one click after a merge can go from step 4 to 5; GitHub is asked at most once per 30
-seconds (FR-CV-02).
+``failed`` and ``closed`` end an attempt early; a finding in Validation Running then goes back
+to Remediation Planned with the reason (FR-CV-04, OP-22), so a new attempt is possible.
+Each refresh moves as far as the facts allow, so one click after a merge can go from step 4
+to 5; GitHub is asked at most once per 30 seconds (FR-CV-02).
 """
 
 import posixpath
@@ -341,7 +342,7 @@ class RemediationService:
     ) -> Step:
         pr = await self._writer.get_pull_request(ref, _required(record.pr_number))
         if pr.state == "closed" and not pr.merged:
-            if finding.state is State.CHANGE_PROPOSED:
+            if finding.state in (State.CHANGE_PROPOSED, State.VALIDATION_RUNNING):  # OP-22
                 finding = await self._system_transition(finding, Event.PULL_REQUEST_CLOSED)
             detail = "The pull request was closed without merging"
             return await self._save(record, step="closed", failure_detail=detail), finding
@@ -415,6 +416,7 @@ class RemediationService:
             return None
         if scan_state.outcome != COMPLETED:
             detail = f"The scan of the branch ended with {scan_state.outcome}"
+            finding = await self._back_to_planned(finding, ValidationFailure.SCAN_FAILED)
             return await self._fail(record, "branch_scan_failed", detail), finding
         evidence = FixedEvidence(
             validation=Validation.PASSED,
@@ -426,8 +428,17 @@ class RemediationService:
         )
         if verdict(evidence) is Verdict.NOT_YET:
             detail = "The scan of the pull request commit still contains the finding"
+            finding = await self._back_to_planned(finding, ValidationFailure.NOT_RESOLVED)
             return await self._fail(record, "not_resolved_on_branch", detail), finding
         return await self._save(record, step="verified_on_branch", checks=stored), finding
+
+    async def _back_to_planned(
+        self, finding: FindingState, failure: ValidationFailure
+    ) -> FindingState:
+        """OP-22: an attempt that ends during validation must not leave the finding stuck."""
+        if finding.state is not State.VALIDATION_RUNNING:
+            return finding
+        return await self._system_transition(finding, Event.VALIDATION_FAILED, failure=failure)
 
     async def _confirm_on_default(self, record: RemediationRecord, finding: FindingState) -> Step:
         after_scan_id = _required(record.after_scan_id)
@@ -436,6 +447,7 @@ class RemediationService:
             return None
         if scan_state.outcome != COMPLETED:
             detail = f"The scan of the default branch ended with {scan_state.outcome}"
+            finding = await self._back_to_planned(finding, ValidationFailure.SCAN_FAILED)
             return await self._fail(record, "default_scan_failed", detail), finding
         evidence = FixedEvidence(
             validation=Validation.PASSED,
@@ -450,6 +462,7 @@ class RemediationService:
         )
         if verdict(evidence) is not Verdict.FIXED:
             detail = "The scan of the default branch still contains the finding"
+            finding = await self._back_to_planned(finding, ValidationFailure.NOT_RESOLVED)
             return await self._fail(record, "not_resolved_on_default", detail), finding
         if finding.state is State.VALIDATION_RUNNING:
             finding = await self._system_transition(
