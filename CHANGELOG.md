@@ -4,6 +4,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen 
 
 **[Unreleased]**
 
+**[0.10.0] – 2026-12-24 – OP-22 und Prüfungen der Phasen 7 und 8**
+
+Bringt den Rückweg aus Validation Running live, damit die Gegenprobe im Video mit der Live-Instanz gezeigt werden kann.
+
 *Geändert*
 
 - FR-RW-02 und FR-CV-04 nach OP-22: Endet ein automatisches Update, während der Fund in Validation Running steht (Pull Request ohne Merge geschlossen, Fund in einem Prüfscan noch vorhanden, Prüfscan gescheitert), geht der Fund mit Grund zurück auf Remediation Planned; ein neuer Versuch ist möglich (B-19).
